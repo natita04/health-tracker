@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { tasksFor, type Store } from '../store'
 import { formatTime, todayIso } from '../dates'
 import { Badge, CAT_STYLE, Icon } from '../icons'
@@ -15,11 +15,10 @@ const SECTIONS: { cat: Category; title: string }[] = [
 export default function Today({ store, date, setDate, onSettings }: {
   store: Store; date: string; setDate: (d: string) => void; onSettings: () => void
 }) {
-  const [exercisesFor, setExercisesFor] = useState<Task | null>(null)
   const list = tasksFor(store.tasks, date)
   const done = store.done[date] ?? new Set<string>()
 
-  // The daily workout comes first in the Workout section, with any other workouts (45 min days) after it.
+  // The daily workout first, then any other workouts (45 min days).
   const workouts = list.filter((t) => t.category === 'WORKOUT')
   const mainWorkout = workouts.find((t) => t.steps?.length) ?? workouts[0]
   const workoutRows = mainWorkout ? [mainWorkout, ...workouts.filter((t) => t !== mainWorkout)] : []
@@ -56,21 +55,18 @@ export default function Today({ store, date, setDate, onSettings }: {
             </div>
           </section>
         )}
-        {(walks.length > 0 || waters.length > 0) && (
-          <div className="grid2">
+        {(walks.length > 0 || waters.length > 0 || workoutRows.length > 0) && (
+          <div className="stack-tiles">
             {walks.map((t) => (
               <WalkTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
             ))}
             {waters.map((t) => (
               <WaterTile key={t.id} task={t} date={date} done={done} goal={store.waterGoal} onSet={(n) => store.setWater(date, t, n)} />
             ))}
+            {workoutRows.map((t) => (
+              <WorkoutTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
+            ))}
           </div>
-        )}
-
-        {workoutRows.length > 0 && (
-          <Section tone={CAT_STYLE.WORKOUT.tone} icon="dumbbell" title="Workout" counter={`${workoutRows.filter((t) => done.has(t.id)).length}/${workoutRows.length}`}>
-            <Rows items={workoutRows} done={done} onToggle={(t) => store.toggle(date, t, !done.has(t.id))} onExercises={setExercisesFor} />
-          </Section>
         )}
 
         {SECTIONS.map(({ cat, title }) => {
@@ -85,8 +81,6 @@ export default function Today({ store, date, setDate, onSettings }: {
         })}
 
       </div>
-
-      {exercisesFor && <ExercisesSheet task={exercisesFor} onClose={() => setExercisesFor(null)} />}
     </>
   )
 }
@@ -110,8 +104,8 @@ function Section({ tone, icon, title, sub, counter, children }: {
 }
 
 /** A section's items under Morning / Afternoon / Evening / Any time, once any of them has a timing. */
-function Rows({ items, done, onToggle, onExercises }: { items: Task[]; done: Set<string>; onToggle: (t: Task) => void; onExercises?: (t: Task) => void }) {
-  const row = (t: Task) => <TaskRow key={t.id} task={t} done={done.has(t.id)} onToggle={() => onToggle(t)} onExercises={onExercises} />
+function Rows({ items, done, onToggle }: { items: Task[]; done: Set<string>; onToggle: (t: Task) => void }) {
+  const row = (t: Task) => <TaskRow key={t.id} task={t} done={done.has(t.id)} onToggle={() => onToggle(t)} />
   if (items.every((t) => !partOf(t))) return <>{items.map(row)}</>
   const groups = [...PARTS, { id: null, label: 'Any time' }]
     .map((p) => ({ ...p, items: items.filter((t) => partOf(t) === p.id) }))
@@ -128,10 +122,9 @@ function Rows({ items, done, onToggle, onExercises }: { items: Task[]; done: Set
   )
 }
 
-function TaskRow({ task, done, onToggle, onExercises }: { task: Task; done: boolean; onToggle: () => void; onExercises?: (t: Task) => void }) {
+function TaskRow({ task, done, onToggle }: { task: Task; done: boolean; onToggle: () => void }) {
   const note = task.details.trim()
-  const hasSteps = !!onExercises && !!task.steps?.length
-  const row = (
+  return (
     <button className={`task-row ${done ? 'is-done' : ''}`} aria-pressed={done} onClick={onToggle}>
       <span className={`check ${done ? 'on' : ''}`} aria-hidden="true">{done && <Icon name="tick" size={16} strokeWidth={3} />}</span>
       <span className="task-body">
@@ -143,29 +136,6 @@ function TaskRow({ task, done, onToggle, onExercises }: { task: Task; done: bool
       </span>
     </button>
   )
-  if (!task.videos?.length && !hasSteps) return row
-  return (
-    <div className="row-wrap">
-      <div className="row-line">
-        {row}
-        {hasSteps && (
-          <button className="icon-btn exercises-btn" aria-label={`Exercises: ${task.title}`} onClick={() => onExercises?.(task)}>
-            <Icon name="dumbbell" size={22} />
-          </button>
-        )}
-      </div>
-      {!!task.videos?.length && (
-        <div className="video-list">
-          <span className="label">{task.videos.length > 1 ? 'Pick one:' : 'Video:'}</span>
-          {task.videos.map((v) => (
-            <a key={v.url} className="video-link press" href={v.url} target="_blank" rel="noreferrer">
-              <Icon name="play" size={16} />{v.title}
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  )
 }
 
 /** Steps tile: icon and check on top, then the goal (steps or minutes), big. */
@@ -175,15 +145,15 @@ function WalkTile({ task, done, onToggle }: { task: Task; done: boolean; onToggl
   const t = /([\d,.]+)\s*(steps?|min(?:utes?)?|km|kilometers?)\b/i.exec(task.title)
   const m = t ? [t[0], t[1], t[2]] : task.duration_min ? ['', String(task.duration_min), 'min'] : null
   return (
-    <section className={`tile tone-${CAT_STYLE.WALK.tone} small-tile ${done ? 'is-done' : ''}`}>
-      <div className="tile-top">
-        <Badge name="steps" />
-        <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
-          {done && <Icon name="tick" size={18} strokeWidth={3} />}
-        </button>
+    <section className={`tile tone-${CAT_STYLE.WALK.tone} small-tile wide-tile ${done ? 'is-done' : ''}`}>
+      <Badge name="steps" />
+      <div className="tile-main">
+        <h3>Steps</h3>
+        <p className="tile-amount">{m ? <><strong>{m[1]}</strong> {m[2]}</> : task.title}</p>
       </div>
-      <h3>Steps</h3>
-      <p className="tile-amount">{m ? <><strong>{m[1]}</strong> {m[2]}</> : task.title}</p>
+      <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
+        {done && <Icon name="tick" size={18} strokeWidth={3} />}
+      </button>
     </section>
   )
 }
@@ -197,55 +167,38 @@ function WaterTile({ task, date, done, goal, onSet }: { task: Task; date: string
   const cheerAt = Math.min(goal, 2)
   useRise(count * WATER_PORTION_L >= cheerAt && date <= todayIso(), `${date}:${task.id}`, () => celebrateWater(date, cheerAt))
   return (
-    <section className={`tile tone-${CAT_STYLE.WATER.tone} small-tile ${count * WATER_PORTION_L >= goal ? 'is-done' : ''}`}>
-      <div className="tile-top">
-        <Badge name="droplet" />
-        <span className="tile-controls">
+    <section className={`tile tone-${CAT_STYLE.WATER.tone} small-tile wide-tile ${count * WATER_PORTION_L >= goal ? 'is-done' : ''}`}>
+      <Badge name="droplet" />
+      <div className="tile-main">
+        <h3>Water</h3>
+        <p className="tile-amount" aria-live="polite">
+          <strong>{litres(count)}</strong> L
+        </p>
+      </div>
+      <span className="tile-controls">
           <button className="round-btn" aria-label={`Less water, ${WATER_PORTION_L} L`} disabled={count === 0} onClick={() => onSet(count - 1)}>
             <Icon name="minus" />
           </button>
           <button className="round-btn round-ink" aria-label={`More water, ${WATER_PORTION_L} L`} disabled={count >= WATER_MAX} onClick={() => onSet(count + 1)}>
             <Icon name="plus" />
           </button>
-        </span>
-      </div>
-      <h3>Water</h3>
-      <p className="tile-amount" aria-live="polite">
-        <strong>{litres(count)}</strong> L
-      </p>
+      </span>
     </section>
   )
 }
 
-function ExercisesSheet({ task, onClose }: { task: Task; onClose: () => void }) {
-  const [ticked, setTicked] = useState<Set<number>>(new Set())
+/** Workout tile, like steps: icon, name and length, and a check. */
+function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onToggle: () => void }) {
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="dialog stack" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h2 className="grow">{task.title}</h2>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
-        </div>
-        <ul className="steps">
-          {(task.steps ?? []).map((s, i) =>
-            s.startsWith('# ') ? (
-              <li key={i} className="stephead">{s.slice(2)}</li>
-            ) : (
-              <li key={i}>
-                <button
-                  className={ticked.has(i) ? 'is-done' : ''}
-                  aria-pressed={ticked.has(i)}
-                  onClick={() => setTicked((p) => { const n = new Set(p); if (n.has(i)) n.delete(i); else n.add(i); return n })}
-                >
-                  <span className={`check ${ticked.has(i) ? 'on' : ''}`} aria-hidden="true">{ticked.has(i) && <Icon name="tick" size={16} strokeWidth={3} />}</span>
-                  <span>{s}</span>
-                </button>
-              </li>
-            ),
-          )}
-        </ul>
-        <button className="btn-primary" onClick={onClose}>Done</button>
+    <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile wide-tile ${done ? 'is-done' : ''}`}>
+      <Badge name="dumbbell" />
+      <div className="tile-main">
+        <h3>{task.title}</h3>
+        <p className="tile-amount">{task.duration_min ? <><strong>{task.duration_min}</strong> min</> : task.details}</p>
       </div>
-    </div>
+      <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
+        {done && <Icon name="tick" size={18} strokeWidth={3} />}
+      </button>
+    </section>
   )
 }
