@@ -519,6 +519,11 @@ button.stat { width: 100%; }
 .round-btn.round-ink { background: var(--ink); color: var(--on-ink); }
 .small-tile .check-round { width: 40px; height: 40px; }
 .small-tile.is-done .tile-amount { opacity: .7; }
+/* steps, water and workout: full-width horizontal rows */
+.stack-tiles { display: flex; flex-direction: column; gap: var(--gap-grid); }
+.wide-tile { flex-direction: row; align-items: center; gap: 14px; }
+.wide-tile .tile-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wide-tile .tile-main h3 { overflow-wrap: anywhere; }
 
 /* ---------- thank you tab ---------- */
 .past-day { padding: 12px 0; }
