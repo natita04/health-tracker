@@ -7,7 +7,7 @@ import { ALL_DAYS, type Category, type Task, type Video } from './types'
  * Only items newer than what your account already has get added, so your own edits,
  * removed items and history are never touched. (Or just add items in the Plan tab.)
  */
-export const VERSION = 7
+export const VERSION = 8
 
 // Monday = bit 0 ... Sunday = bit 6
 const MON = 1, WED = 4, THU = 8, FRI = 16, SAT = 32, SUN = 64
@@ -101,6 +101,8 @@ const ITEMS = [
   { ...t('beauty_plate_light', 'BEAUTY', 'Vibration plate + red light', { details: 'Morning', duration_min: 10, start_date: '2026-10-09' }), since: 2 },
   // ---- version 5 ----
   { ...t('beauty_castor_oil', 'BEAUTY', 'Castor oil', { details: 'Evening' }), since: 5 },
+  // ---- version 8 ----
+  { ...t('life_reading', 'LIFESTYLE', 'Read 10 minutes', { duration_min: 10 }), since: 8 },
 ]
 
 export const newSince = (version: number): Omit<Task, 'archived'>[] =>

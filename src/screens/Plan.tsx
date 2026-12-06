@@ -268,12 +268,14 @@ const PLACEHOLDER: Record<Category, string> = {
   WORKOUT: 'e.g. Leg day',
   MEDS: 'e.g. Vitamin D',
   BEAUTY: 'e.g. Face mask',
+  LIFESTYLE: 'e.g. Read 10 minutes',
   CHORE: 'e.g. Take out the trash',
 }
 
 const INSTRUCTIONS_HINT: Partial<Record<Category, string>> = {
   MEDS: 'e.g. With food, keep away from coffee',
   BEAUTY: 'e.g. Wash, toner, moisturiser, sunscreen',
+  LIFESTYLE: 'e.g. Any book, no phone',
   WORKOUT: 'e.g. 3 rounds, rest 1 min between',
   CHORE: 'Shows in the notification',
 }
