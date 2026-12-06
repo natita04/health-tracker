@@ -63,6 +63,8 @@ export interface Task {
   time_minutes: number | null
   /** Rough timing when there's no exact time: morning, afternoon or evening. */
   day_part?: PartOfDay | null
+  /** Also send a push notification at time_minutes (needs an exact time). */
+  notify?: boolean
   /** Video options to pick from. */
   videos: Video[] | null
   /** Exercise list; lines starting with "# " are section headings. */

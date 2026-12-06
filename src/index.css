@@ -812,3 +812,7 @@ button.stat { width: 100%; }
 .notify-body:has(.quiet-row) { gap: 0; padding: 0 6px 6px; }
 .notify-body .empty-line { padding-bottom: 8px; }
 .quiet-row[role=switch] > .icon:first-child { color: var(--ink-muted); }
+
+/* "Send me a notification" line in the item editor */
+label.check-line { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); }
+label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; accent-color: var(--ink); }
