@@ -3,7 +3,7 @@ import { disablePush, enablePush, readPush, sendTestPush, syncTimeZone, type Pus
 import { isOn, type Store } from '../store'
 import { fmt, formatTime, parseTime, todayIso } from '../dates'
 import { MORE_WORKOUTS_URL } from '../defaults'
-import { ALL_DAYS, AREAS, areaOf, CATEGORIES, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
+import { ALL_DAYS, AREAS, areaOf, CATEGORIES, isReminder, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
 import { Logo } from '../Logo'
 import { areaStyle, Badge, CAT_STYLE, Icon } from '../icons'
 
@@ -285,7 +285,7 @@ const WHEN: { id: When; label: string }[] = [{ id: 'any', label: 'Any time' }, .
 
 /** "08:00", "Morning" or nothing, for the Settings list. */
 const whenLabel = (t: Task) =>
-  t.time_minutes != null ? `${t.notify ? '🔔 ' : ''}${formatTime(t.time_minutes)}` : PARTS.find((p) => p.id === t.day_part)?.label
+  [PARTS.find((p) => p.id === t.day_part)?.label, t.time_minutes != null && `${t.notify || isReminder(t) ? '🔔 ' : ''}${formatTime(t.time_minutes)}`].filter(Boolean).join(' ')
 
 function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   task: Task; isNew: boolean; categories: typeof CATEGORIES; onClose: () => void; onSave: (t: Task) => void; onRemove: () => void
@@ -302,7 +302,7 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [time, setTime] = useState(task.time_minutes != null ? formatTime(task.time_minutes) : '')
   // Exact time, a rough part of the day, or no timing at all.
   const [notify, setNotify] = useState(Boolean(task.notify) && task.time_minutes != null)
-  const [when, setWhen] = useState<When>(task.time_minutes != null ? 'time' : task.day_part ?? 'any')
+  const [when, setWhen] = useState<When>(task.day_part ?? (task.time_minutes != null ? 'time' : 'any'))
   const [videos, setVideos] = useState((task.videos ?? []).map((v) => `${v.title} | ${v.url}`).join('\n'))
   const [start, setStart] = useState(task.start_date ?? '')
   const [end, setEnd] = useState(task.end_date ?? '')
@@ -314,7 +314,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const goalOk = Number(goal) >= 1
   const reminder = category === 'CHORE'
   // Reminders always go off at an exact time.
-  const timed = reminder || when === 'time'
+  // A notification needs an exact time, even on an item that is only "Morning" or "Evening".
+  const timed = reminder || when === 'time' || notify
   const timeOk = !timed || parseTime(time) != null
   const everyOk = Number(every) >= 1 && Number(every) <= 365
   const valid = category != null && (category === 'WALK' ? goalOk : title.trim() !== '') && timeOk && (byInterval ? everyOk : days !== 0) && (!start || !end || start <= end)
@@ -333,8 +334,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
       ...task, title: category === 'WALK' ? stepsTitle(unit, Number(goal)) : title.trim(), details: details.trim(), category, days_mask: days,
       // Like every_days: only sent once an item has used it.
       // Like every_days: only sent once an item has used it.
-      notify: !reminder && when === 'time' && notify ? true : task.notify ? false : undefined,
-      day_part: !timed && when !== 'any' ? when : task.day_part ? null : undefined,
+      notify: !reminder && notify ? true : task.notify ? false : undefined,
+      day_part: !reminder && when !== 'time' && when !== 'any' ? when : task.day_part ? null : undefined,
       // Left undefined (not sent) for weekday items that never had an interval.
       every_days: byInterval ? Number(every) : task.every_days ? null : undefined,
       duration_min: !reminder && category !== 'WALK' && duration ? Number(duration) : null,
@@ -399,15 +400,15 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
             </div>
           </>
         )}
-        {!reminder && when === 'time' && (
+        {!reminder && (
           <label className="check-line">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            <span>🔔 Send me a notification at this time</span>
+            <span>🔔 Send me a notification</span>
           </label>
         )}
         <div className="row gap">
           {timed && (
-            <label className="grow">{reminder ? 'Reminder time' : 'Time'}
+            <label className="grow">{reminder || (notify && when !== 'time') ? 'Notify at' : 'Time'}
               <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
             </label>
           )}
