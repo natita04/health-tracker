@@ -106,7 +106,13 @@ Deno.serve(async (req) => {
       onDay(t, now.date, now.weekday) &&
       (!t.start_date || now.date >= t.start_date) && (!t.end_date || now.date <= t.end_date) &&
       now.minutes >= t.time_minutes! && now.minutes < t.time_minutes! + LATE_WINDOW_MIN)
+    // Items already ticked off today don't need a nudge (reminders themselves can't be ticked).
+    const { data: doneRows } = due.length
+      ? await db.from('completions').select('task_id').eq('user_id', sub.user_id).eq('date', now.date).in('task_id', due.map((t) => t.id))
+      : { data: [] }
+    const ticked = new Set((doneRows ?? []).map((r: { task_id: string }) => r.task_id))
     for (const t of due) {
+      if (ticked.has(t.id)) continue
       // Claim it first: the primary key makes sure two overlapping runs can't both send it.
       const claim = await db.from('push_sent').insert({ endpoint: sub.endpoint, task_id: t.id, date: now.date })
       if (claim.error) continue // already sent (or claimed by another run)
