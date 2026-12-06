@@ -283,7 +283,7 @@ const WHEN: { id: When; label: string }[] = [{ id: 'any', label: 'Any time' }, .
 
 /** "08:00", "Morning" or nothing, for the Settings list. */
 const whenLabel = (t: Task) =>
-  t.time_minutes != null ? formatTime(t.time_minutes) : PARTS.find((p) => p.id === t.day_part)?.label
+  t.time_minutes != null ? `${t.notify ? '🔔 ' : ''}${formatTime(t.time_minutes)}` : PARTS.find((p) => p.id === t.day_part)?.label
 
 function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   task: Task; isNew: boolean; categories: typeof CATEGORIES; onClose: () => void; onSave: (t: Task) => void; onRemove: () => void
@@ -299,6 +299,7 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [duration, setDuration] = useState(task.duration_min?.toString() ?? '')
   const [time, setTime] = useState(task.time_minutes != null ? formatTime(task.time_minutes) : '')
   // Exact time, a rough part of the day, or no timing at all.
+  const [notify, setNotify] = useState(Boolean(task.notify) && task.time_minutes != null)
   const [when, setWhen] = useState<When>(task.time_minutes != null ? 'time' : task.day_part ?? 'any')
   const [videos, setVideos] = useState((task.videos ?? []).map((v) => `${v.title} | ${v.url}`).join('\n'))
   const [start, setStart] = useState(task.start_date ?? '')
@@ -329,6 +330,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
     onSave({
       ...task, title: category === 'WALK' ? stepsTitle(unit, Number(goal)) : title.trim(), details: details.trim(), category, days_mask: days,
       // Like every_days: only sent once an item has used it.
+      // Like every_days: only sent once an item has used it.
+      notify: !reminder && when === 'time' && notify ? true : task.notify ? false : undefined,
       day_part: !timed && when !== 'any' ? when : task.day_part ? null : undefined,
       // Left undefined (not sent) for weekday items that never had an interval.
       every_days: byInterval ? Number(every) : task.every_days ? null : undefined,
@@ -393,6 +396,12 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
               ))}
             </div>
           </>
+        )}
+        {!reminder && when === 'time' && (
+          <label className="check-line">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            <span>🔔 Send me a notification at this time</span>
+          </label>
         )}
         <div className="row gap">
           {timed && (

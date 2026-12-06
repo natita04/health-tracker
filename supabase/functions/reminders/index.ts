@@ -1,5 +1,5 @@
 // reminders: sends a push notification for every item in the Reminders category (stored as
-// category CHORE) at its time, on its scheduled days, in each device's own time zone.
+// category CHORE) and every other item with notify on, at its time, on its scheduled days, in each device's own time zone.
 // Called every 5 minutes by a pg_cron job (see supabase/push.sql). Safe to call any time:
 // push_sent remembers what went out, so a device gets each reminder at most once a day.
 //
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
   const users = [...new Set((subs as Sub[]).map((s) => s.user_id))]
   const { data: tasks, error: tErr } = await db.from('tasks').select('*')
     .in('user_id', users).eq('archived', false).not('time_minutes', 'is', null)
-    .eq('category', 'CHORE')
+    .or('category.eq.CHORE,notify.eq.true')
   if (tErr) return json({ error: tErr.message }, 500)
 
   const results: Record<string, number> = {}
