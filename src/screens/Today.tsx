@@ -10,6 +10,7 @@ import { PARTS, partOf, WATER_MAX, WATER_PORTION_L, type Category, type Task } f
 const SECTIONS: { cat: Category; title: string }[] = [
   { cat: 'MEDS', title: 'Meds & supplements' },
   { cat: 'BEAUTY', title: 'Beauty' },
+  { cat: 'LIFESTYLE', title: 'Lifestyle' },
 ]
 
 export default function Today({ store, date, setDate, onSettings }: {

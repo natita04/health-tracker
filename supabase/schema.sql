@@ -7,7 +7,7 @@
 create table if not exists public.tasks (
   user_id      uuid not null default auth.uid() references auth.users on delete cascade,
   id           text not null,               -- stable key, history points at it
-  category     text not null,               -- WEIGH | WALK | WATER | WORKOUT | MEDS | BEAUTY | CHORE
+  category     text not null,               -- WEIGH | WALK | WATER | WORKOUT | MEDS | BEAUTY | LIFESTYLE | CHORE
   title        text not null,
   details      text not null default '',
   duration_min int,

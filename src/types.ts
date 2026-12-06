@@ -1,4 +1,4 @@
-export type Category = 'WEIGH' | 'WALK' | 'WATER' | 'WORKOUT' | 'MEDS' | 'BEAUTY' | 'CHORE'
+export type Category = 'WEIGH' | 'WALK' | 'WATER' | 'WORKOUT' | 'MEDS' | 'BEAUTY' | 'LIFESTYLE' | 'CHORE'
 
 export const CATEGORIES: { id: Category; label: string; emoji: string }[] = [
   { id: 'WEIGH', label: 'Weigh-in', emoji: '⚖️' },
@@ -7,6 +7,7 @@ export const CATEGORIES: { id: Category; label: string; emoji: string }[] = [
   { id: 'WORKOUT', label: 'Workout', emoji: '🏋️' },
   { id: 'MEDS', label: 'Meds & supplements', emoji: '💊' },
   { id: 'BEAUTY', label: 'Beauty', emoji: '💆' },
+  { id: 'LIFESTYLE', label: 'Lifestyle', emoji: '📖' },
   // Stored as CHORE in the database; shown as Reminders.
   { id: 'CHORE', label: 'Reminders', emoji: '🔔' },
 ]
@@ -34,8 +35,8 @@ export const AREAS: { id: Area; label: string }[] = [
   { id: 'WEIGHT', label: 'Weight' },
   { id: 'THANKS', label: 'Thank you' },
 ]
-/** The area a category belongs to; reminders are always on. */
-export const areaOf = (c: Category): Area | null => (c === 'WEIGH' ? 'WEIGHT' : c === 'CHORE' ? null : c)
+/** The area a category belongs to; reminders and Lifestyle are always on. */
+export const areaOf = (c: Category): Area | null => (c === 'WEIGH' ? 'WEIGHT' : c === 'CHORE' || c === 'LIFESTYLE' ? null : c)
 
 /** Water is tracked in 0.5 L portions. The goal (4 L unless you set another) is a target, not a must: you can log up to 8 L. */
 export const WATER_PORTIONS = 8

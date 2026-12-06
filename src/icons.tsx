@@ -35,6 +35,7 @@ const PATHS = {
   image: <><rect x="4" y="5" width="16" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.5" /><path d="M20 15.5l-4.5-4.5L7 19" /></>,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></>,
   home: <><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></>,
+  book: <><path d="M12 6.5C10.3 5.2 7.9 4.7 5 5v13c2.9-.3 5.3.2 7 1.5 1.7-1.3 4.1-1.8 7-1.5V5c-2.9-.3-5.3.2-7 1.5z" /><path d="M12 6.5v13" /></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
 } as const
 
@@ -64,6 +65,7 @@ export const CAT_STYLE: Record<Category | 'THANKS' | 'FOOD', { tone: Tone; icon:
   WORKOUT: { tone: 'rose', icon: 'dumbbell' },
   MEDS: { tone: 'sand', icon: 'pill' },
   BEAUTY: { tone: 'lilac', icon: 'sparkle' },
+  LIFESTYLE: { tone: 'butter', icon: 'book' },
   FOOD: { tone: 'peach', icon: 'apple' },
   CHORE: { tone: 'plain', icon: 'bell' },
   THANKS: { tone: 'butter', icon: 'heart' },
