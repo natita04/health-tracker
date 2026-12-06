@@ -38,8 +38,8 @@ export default function Plan({ store }: { store: Store }) {
         <TrackCard store={store} />
         {(isOn(store, 'WATER') || isOn(store, 'FOOD') || isOn(store, 'WALK')) && <GoalsCard store={store} />}
 
-        {/* Water and Steps are set under Daily goals, so they have no list of their own. */}
-        {CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK').map((c) => {
+        {/* Water and Steps are set under Daily goals, and Workout is a single daily tick, so they have no list of their own. */}
+        {CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT').map((c) => {
           const items = store.tasks
             .filter((t) => t.category === c.id)
             .sort((a, b) => partRank(a) - partRank(b) || (a.time_minutes ?? -1) - (b.time_minutes ?? -1) || a.sort_order - b.sort_order)
@@ -93,7 +93,7 @@ export default function Plan({ store }: { store: Store }) {
       {editing && (
         <EditDialog
           task={editing.task}
-          categories={CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK').filter((c) => { const a = areaOf(c.id); return !a || isOn(store, a) })}
+          categories={CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT').filter((c) => { const a = areaOf(c.id); return !a || isOn(store, a) })}
           isNew={editing.isNew}
           onClose={() => setEditing(null)}
           onSave={(t) => { void store.saveTask(t); setEditing(null) }}

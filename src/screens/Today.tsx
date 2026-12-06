@@ -194,7 +194,7 @@ function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onTo
       <Badge name="dumbbell" />
       <div className="tile-main">
         <h3>{task.title}</h3>
-        <p className="tile-amount">{task.duration_min ? <><strong>{task.duration_min}</strong> min</> : task.details}</p>
+        <p className="tile-amount">{task.duration_min ? <><strong>{task.duration_min}</strong> min</> : task.details || 'Done for today?'}</p>
       </div>
       <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
         {done && <Icon name="tick" size={18} strokeWidth={3} />}
