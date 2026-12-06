@@ -198,8 +198,8 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [showAll, setShowAll] = useState(false)
-  /** names of saved meals added while the sheet is open, to show a tick */
-  const [added, setAdded] = useState<Set<string>>(new Set())
+  /** how many of each saved meal were added while the sheet is open (shown on the stepper) */
+  const [added, setAdded] = useState<Record<string, number>>({})
   const [editingSaved, setEditingSaved] = useState<SavedFood | null>(null)
 
   // Most eaten first: how many times each name was logged in the loaded history (last 120 days),
@@ -346,7 +346,6 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
         ) : matches.length === 0 ? null : (
           <>
             {shown.map((s) => {
-              const isAdded = added.has(s.name)
               return (
                 <div key={s.id} className="food-row">
                   <button className="food-body food-edit" aria-label={`Edit ${s.name}`} onClick={() => setEditingSaved(s)}>
@@ -359,13 +358,14 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
                       <Icon name="x" />
                     </button>
                   )}
-                  <button className={`add-small ${isAdded ? 'is-added' : ''}`} aria-label={isAdded ? `${s.name} added` : `Add ${s.name}`}
-                    onClick={() => {
+                  <Stepper name={s.name} count={added[s.name] ?? 0}
+                    onAdd={() => {
                       void store.addFood(date, { name: s.name, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat }, true)
-                      setAdded((p) => new Set(p).add(s.name))
-                    }}>
-                    <Icon name={isAdded ? 'tick' : 'plus'} />
-                  </button>
+                      setAdded((p) => ({ ...p, [s.name]: (p[s.name] ?? 0) + 1 }))
+                    }}
+                    onRemove={() => {
+                      if (removeLatest(store, date, s.name)) setAdded((p) => ({ ...p, [s.name]: Math.max(0, (p[s.name] ?? 0) - 1) }))
+                    }} />
                 </div>
               )
             })}
@@ -378,6 +378,30 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Takes back the most recently logged meal with this name on this day. False if it's still being saved. */
+function removeLatest(store: Store, date: string, name: string) {
+  const last = store.food.filter((f) => f.date === date && f.name === name).pop()
+  if (!last || last.id.startsWith('temp-')) return false
+  void store.removeFood(last.id)
+  return true
+}
+
+/** A + button that becomes − 2 + once something was added, so you can log two portions or take one back. */
+function Stepper({ name, count, onAdd, onRemove }: { name: string; count: number; onAdd: () => void; onRemove: () => void }) {
+  if (count === 0) {
+    return (
+      <button className="add-small" aria-label={`Add ${name}`} onClick={onAdd}><Icon name="plus" /></button>
+    )
+  }
+  return (
+    <div className="stepper" role="group" aria-label={name}>
+      <button aria-label={`Remove one ${name}`} onClick={onRemove}><Icon name="minus" /></button>
+      <span className="stepper-count" aria-live="polite">{count}</span>
+      <button aria-label={`Add another ${name}`} onClick={onAdd}><Icon name="plus" /></button>
+    </div>
   )
 }
 
@@ -588,7 +612,7 @@ function IdeasSheet({ store, date, kcalLeft, proteinLeft, onClose }: {
 }) {
   const [ideas, setIdeas] = useState<FoodIdea[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [added, setAdded] = useState<Set<number>>(new Set())
+  const [added, setAdded] = useState<Record<number, number>>({})
   const started = useRef(false)
 
   const request = () => {
@@ -624,14 +648,14 @@ function IdeasSheet({ store, date, kcalLeft, proteinLeft, onClose }: {
                 <span className="food-name" dir="auto">{i.name}</span>
                 <span className="food-meta">{meta(i)}{i.mine ? ' · My meals' : ''}</span>
               </span>
-              <button className={`add-small ${added.has(n) ? 'is-added' : ''}`} aria-label={added.has(n) ? `${i.name} added` : `Add ${i.name}`}
-                disabled={added.has(n)}
-                onClick={() => {
+              <Stepper name={i.name} count={added[n] ?? 0}
+                onAdd={() => {
                   void store.addFood(date, { name: i.name, kcal: i.kcal, protein: i.protein, carbs: i.carbs, fat: i.fat }, true)
-                  setAdded((p) => new Set(p).add(n))
-                }}>
-                <Icon name={added.has(n) ? 'tick' : 'plus'} />
-              </button>
+                  setAdded((p) => ({ ...p, [n]: (p[n] ?? 0) + 1 }))
+                }}
+                onRemove={() => {
+                  if (removeLatest(store, date, i.name)) setAdded((p) => ({ ...p, [n]: Math.max(0, (p[n] ?? 0) - 1) }))
+                }} />
             </div>
           ))}
         </div>
