@@ -7,7 +7,7 @@ import { ALL_DAYS, type Category, type Task, type Video } from './types'
  * Only items newer than what your account already has get added, so your own edits,
  * removed items and history are never touched. (Or just add items in the Plan tab.)
  */
-export const VERSION = 6
+export const VERSION = 7
 
 // Monday = bit 0 ... Sunday = bit 6
 const MON = 1, WED = 4, THU = 8, FRI = 16, SAT = 32, SUN = 64
@@ -130,6 +130,11 @@ export const UPGRADES: Record<number, { archive?: string[]; update?: { id: strin
       { id: 'beauty_castor_oil', set: { details: 'Evening', days_mask: ALL_DAYS, sort_order: 14 } },
       { id: 'beauty_legs_wall', set: { details: 'Evening · 10 min', duration_min: 10, days_mask: ALL_DAYS, sort_order: 15 } },
     ],
+  },
+  7: {
+    // Workout is one daily tick: no list in Settings, no videos or exercise list. The 45 min days are archived (history kept).
+    archive: ['full_sun_lower', 'full_mon_upper', 'full_wed_lower', 'full_fri_full'],
+    update: [{ id: 'basic_daily', set: { title: 'Workout', details: '', duration_min: null, videos: null, steps: null } }],
   },
   6: {
     // Beauty shows only when (morning / evening / weekly), not how long.
