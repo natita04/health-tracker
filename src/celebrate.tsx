@@ -3,7 +3,7 @@ import { Icon, type IconName } from './icons'
 
 /**
  * Small celebrations for the moments worth a smile: water goal, a finished day,
- * three thank-yous, a lower weight. Call `celebrate(...)` from anywhere; <Celebrations />
+ * three thoughts, a lower weight. Call `celebrate(...)` from anywhere; <Celebrations />
  * (mounted once in the shell) shows the card and the confetti.
  */
 
@@ -62,7 +62,7 @@ export const celebrateDone = (date: string) =>
   fire(`done:${date}`, { kind: 'done', title: 'Perfect day', sub: pick(DONE_LINES), tone: 'butter', icon: 'check-circle', fx: 'confetti', rank: 3 })
 
 export const celebrateThanks = (date: string) =>
-  fire(`thanks:${date}`, { kind: 'thanks', title: 'Three thank-yous', sub: pick(THANKS_LINES), tone: 'rose', icon: 'heart', fx: 'rise', rank: 2 })
+  fire(`thanks:${date}`, { kind: 'thanks', title: 'Three thoughts', sub: pick(THANKS_LINES), tone: 'rose', icon: 'heart', fx: 'rise', rank: 2 })
 
 /** `lost` is kg since the previous weigh-in; `newLow` when it is lower than every earlier weight. */
 export const celebrateWeight = (date: string, kg: number, lost: number, newLow: boolean) =>

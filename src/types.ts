@@ -33,7 +33,7 @@ export const AREAS: { id: Area; label: string }[] = [
   { id: 'WORKOUT', label: 'Workout' },
   { id: 'WALK', label: 'Steps' },
   { id: 'WEIGHT', label: 'Weight' },
-  { id: 'THANKS', label: 'Thank you' },
+  { id: 'THANKS', label: 'Thoughts' },
 ]
 /** The area a category belongs to; reminders and Lifestyle are always on. */
 export const areaOf = (c: Category): Area | null => (c === 'WEIGH' ? 'WEIGHT' : c === 'CHORE' || c === 'LIFESTYLE' ? null : c)

@@ -31,7 +31,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
 
   return (
     <>
-      <DayHeader store={store} title="Thank you" date={date} setDate={setDate} />
+      <DayHeader store={store} title="Thoughts" date={date} setDate={setDate} />
 
       <section className={`section tone-${CAT_STYLE.THANKS.tone}`}>
         <div className="section-head">
@@ -53,13 +53,13 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
         )}
       </section>
 
-      <button className="fab" aria-label="Add a thank you" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
+      <button className="fab" aria-label="Add a thought" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
         <Icon name="plus" size={26} />
       </button>
 
       {adding && (
         <div className="overlay" onClick={() => setAdding(false)}>
-          <form className="dialog stack" role="dialog" aria-modal="true" aria-label="Add a thank you" onClick={(e) => e.stopPropagation()}
+          <form className="dialog stack" role="dialog" aria-modal="true" aria-label="Add a thought" onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault()
               const v = text.trim()

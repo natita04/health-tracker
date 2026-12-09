@@ -123,10 +123,10 @@ export function insights(store: Store): Insight[] {
     }
   }
 
-  // Thank you thoughts this week.
+  // Thoughts this week.
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, -i))
   const thanks = week.reduce((n, d) => n + (store.thoughts[d]?.length ?? 0), 0)
-  if (isOn(store, 'THANKS') && thanks > 0) out.push({ id: 'thanks', text: `${thanks} thank you thought${thanks === 1 ? '' : 's'} this week.`, ...CAT_STYLE.THANKS })
+  if (isOn(store, 'THANKS') && thanks > 0) out.push({ id: 'thanks', text: `${thanks} thought${thanks === 1 ? '' : 's'} this week.`, ...CAT_STYLE.THANKS })
 
   return out.slice(0, 5)
 }

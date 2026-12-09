@@ -56,7 +56,7 @@ update public.tasks
        details  = regexp_replace(details, '^(Morning|Afternoon|Evening)( · \d+ min)?$', '')
  where day_part is null and time_minutes is null and details ~ '^(Morning|Afternoon|Evening)( · \d+ min)?$';
 
--- Thank you thoughts: free-text entries per day.
+-- thoughts: free-text entries per day.
 create table if not exists public.thoughts (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,

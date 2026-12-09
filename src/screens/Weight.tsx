@@ -71,7 +71,7 @@ export default function WeightScreen({ store, date, setDate }: { store: Store; d
         </div>
       </section>
 
-      {/* Same as "Show earlier days" in Thank you: hidden until asked for, then the full list. */}
+      {/* Same as "Show earlier days" in Thoughts: hidden until asked for, then the full list. */}
       {recent.length > 0 && (
         showAll ? (
           <section className="entries" aria-label="Previous weights">
