@@ -104,6 +104,7 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [ideasOpen, setIdeasOpen] = useState(false)
+  const [managing, setManaging] = useState(false)
   const goals = store.foodGoals
 
   const entries = store.food.filter((f) => f.date === date)
@@ -158,10 +159,15 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
         )}
       </section>
 
+      {store.savedFoods.length > 0 && (
+        <button className="text-btn more-btn" onClick={() => setManaging(true)}>My meals ({store.savedFoods.length})</button>
+      )}
+
       <button className="fab" aria-label="Add food" onClick={() => setAdding(true)} disabled={!store.foodReady}>
         <Icon name="plus" size={26} />
       </button>
 
+      {managing && <MyMealsSheet store={store} onClose={() => setManaging(false)} />}
       {adding && <AddSheet store={store} date={date} onClose={() => setAdding(false)} />}
       {ideasOpen && (
         <IdeasSheet store={store} date={date} kcalLeft={Math.max(0, goals.kcal - kcal)}
@@ -178,6 +184,50 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
         </Sheet>
       )}
     </>
+  )
+}
+
+/** Every saved meal in one list: search, tap to change its numbers, or remove it. */
+function MyMealsSheet({ store, onClose }: { store: Store; onClose: () => void }) {
+  const [q, setQ] = useState('')
+  const [editing, setEditing] = useState<SavedFood | null>(null)
+  const list = rankSaved(store.savedFoods, store.food).filter((s) => !q.trim() || s.name.toLowerCase().includes(q.trim().toLowerCase()))
+
+  if (editing) {
+    const s = editing
+    return (
+      <Sheet label="Edit saved meal" onClose={onClose}>
+        <FoodForm
+          draft={{ saved: s, name: s.name, kcal: String(s.kcal), protein: g1(s.protein), carbs: g1(s.carbs), fat: g1(s.fat) }}
+          onCancel={() => setEditing(null)}
+          cancelLabel="Back"
+          onRemove={() => { if (confirm('Remove this from My meals?')) { void store.removeSavedFood(s.id); setEditing(null) } }}
+          onSave={(f) => { void store.updateSavedFood({ ...s, ...f }); setEditing(null) }}
+        />
+      </Sheet>
+    )
+  }
+  return (
+    <Sheet label="My meals" onClose={onClose} footer={<button className="btn-primary" onClick={onClose}>Done</button>}>
+      <h2>My meals</h2>
+      <input type="search" dir="auto" placeholder="Search my meals" aria-label="Search my meals" value={q} onChange={(e) => setQ(e.target.value)} />
+      {list.length === 0 ? (
+        <p className="empty-line">{store.savedFoods.length === 0 ? 'No saved meals yet.' : 'No meals match.'}</p>
+      ) : (
+        list.map((s) => (
+          <div key={s.id} className="food-row">
+            <button className="food-body food-edit" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>
+              <span className="food-name" dir="auto">{s.name}</span>
+              <span className="food-meta">{meta(s)}</span>
+            </button>
+            <button className="icon-btn" aria-label={`Remove ${s.name}`}
+              onClick={() => { if (confirm('Remove this from My meals?')) void store.removeSavedFood(s.id) }}>
+              <Icon name="x" />
+            </button>
+          </div>
+        ))
+      )}
+    </Sheet>
   )
 }
 
