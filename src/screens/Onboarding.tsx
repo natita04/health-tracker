@@ -40,7 +40,7 @@ const QUESTION: Record<Area, { title: string; sub: string; skip: string }> = {
   WORKOUT: { title: 'Workouts', sub: 'Pick what you do, or add your own.', skip: 'Skip workouts' },
   WALK: { title: 'Daily steps', sub: 'A daily goal in steps or minutes, ticked off each day.', skip: "I don't track steps" },
   WEIGHT: { title: 'Track your weight?', sub: 'A weigh-in on your plan and a chart of how it goes.', skip: "I don't track weight" },
-  THANKS: { title: 'Thank you thoughts?', sub: 'A few words a day about something you are grateful for.', skip: 'Skip this' },
+  THANKS: { title: 'Thoughts?', sub: 'A few words a day about whatever is on your mind.', skip: 'Skip this' },
 }
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()

@@ -66,7 +66,7 @@ export function useStore(userId: string) {
   const [done, setDone] = useState<Record<string, Set<string>>>({})
   const [weights, setWeights] = useState<Weight[]>([])
   const [loading, setLoading] = useState(true)
-  /** date -> thank you thoughts, oldest first */
+  /** date -> thoughts, oldest first */
   const [thoughts, setThoughts] = useState<Record<string, Thought[]>>({})
   /** false until the thoughts table exists (see supabase/schema.sql) */
   const [thoughtsReady, setThoughtsReady] = useState(true)

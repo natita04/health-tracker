@@ -22,7 +22,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Habits', icon: 'check-circle' },
   { id: 'food', label: 'Food', icon: 'apple' },
   { id: 'weight', label: 'Weight', icon: 'scale' },
-  { id: 'thanks', label: 'Thank you', icon: 'heart' },
+  { id: 'thanks', label: 'Thoughts', icon: 'heart' },
   { id: 'plan', label: 'Settings', icon: 'sliders' },
 ]
 /** Tabs that belong to a part of the app you can turn off. */

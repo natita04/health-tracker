@@ -56,7 +56,7 @@ export type Tone = 'sky' | 'sage' | 'lilac' | 'peach' | 'butter' | 'rose' | 'san
 
 /**
  * Each area owns one color family and an icon, used everywhere it shows (Habits, Food,
- * Thank you, History tiles, sections and insights). Weight stays neutral.
+ * Thoughts, History tiles, sections and insights). Weight stays neutral.
  */
 export const CAT_STYLE: Record<Category | 'THANKS' | 'FOOD', { tone: Tone; icon: IconName }> = {
   WEIGH: { tone: 'plain', icon: 'scale' },

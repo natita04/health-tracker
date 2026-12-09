@@ -31,7 +31,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
 
   return (
     <>
-      <DayHeader store={store} title="Thank you" date={date} setDate={setDate} />
+      <DayHeader store={store} title="Thoughts" date={date} setDate={setDate} />
 
       <section className={`section tone-${CAT_STYLE.THANKS.tone}`}>
         <div className="section-head">
@@ -53,13 +53,13 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
         )}
       </section>
 
-      <button className="fab" aria-label="Add a thank you" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
+      <button className="fab" aria-label="Add a thought" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
         <Icon name="plus" size={26} />
       </button>
 
       {adding && (
         <div className="overlay" onClick={() => setAdding(false)}>
-          <form className="dialog stack" role="dialog" aria-modal="true" aria-label="Add a thank you" onClick={(e) => e.stopPropagation()}
+          <form className="dialog stack" role="dialog" aria-modal="true" aria-label="Add a thought" onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault()
               const v = text.trim()
@@ -72,13 +72,13 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             }}
           >
             <div className="row">
-              <h2 className="grow">{date === today ? 'Today I\'m thankful for' : 'I\'m thankful for'}</h2>
+              <h2 className="grow">{date === today ? 'Today I\'m thinking about' : 'I was thinking about'}</h2>
               <button type="button" className="hint-chip" onClick={nudge}>
                 <Icon name="sparkle" size={14} />{hint ? 'Another nudge' : 'Need a nudge?'}
               </button>
             </div>
             {hint && <p className="nudge-text" aria-live="polite">{hint}</p>}
-            <label className="sr-only" htmlFor="thought-input">Something you're thankful for</label>
+            <label className="sr-only" htmlFor="thought-input">A thought to note</label>
             <input id="thought-input" ref={input} autoFocus dir="auto" value={text} onChange={(e) => setText(e.target.value)}
               placeholder="Something good..." maxLength={500} enterKeyHint="done" autoComplete="off" />
             <div className="row end">

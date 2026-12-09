@@ -3,7 +3,7 @@ import { Icon, type IconName } from './icons'
 
 /**
  * Small celebrations for the moments worth a smile: water goal, a finished day,
- * three thank-yous, a lower weight. Call `celebrate(...)` from anywhere; <Celebrations />
+ * three thoughts, a lower weight. Call `celebrate(...)` from anywhere; <Celebrations />
  * (mounted once in the shell) shows the card and the confetti.
  */
 
@@ -26,7 +26,7 @@ const WATER_LINES = ['Your body says thanks.', 'Hydration hero.', 'Glowing from 
 const DONE_LINES = ['Every single thing, ticked.', 'You showed up for yourself today.', 'Rest easy, you earned it.', 'That is a full day.']
 const MORNING_LINES = ['What a start to the day.', 'Morning handled. The rest is a bonus.', 'Off to a flying start.', 'Look at you, up and done.']
 const EVENING_LINES = ['Evening wrapped up. Go unwind.', 'Day closed out, beautifully.', 'Time to switch off.', 'Sleep well, you earned it.']
-const THANKS_LINES = ['Gratitude is a muscle. Look at you.', 'Three good things, noticed.', 'A little more light in the day.', 'Lovely. Keep noticing.']
+const THANKS_LINES = ['Three thoughts, noted.', 'Nice, your mind is on the page.', 'A little clarity for the day.', 'Lovely. Keep noting.']
 const WEIGHT_LINES = ['Small steps add up.', 'Quietly doing the work.', 'Trending the right way.']
 const LOW_LINES = ['Your lowest yet.', 'A new low, well earned.']
 
@@ -62,7 +62,7 @@ export const celebrateDone = (date: string) =>
   fire(`done:${date}`, { kind: 'done', title: 'Perfect day', sub: pick(DONE_LINES), tone: 'butter', icon: 'check-circle', fx: 'confetti', rank: 3 })
 
 export const celebrateThanks = (date: string) =>
-  fire(`thanks:${date}`, { kind: 'thanks', title: 'Three thank-yous', sub: pick(THANKS_LINES), tone: 'rose', icon: 'heart', fx: 'rise', rank: 2 })
+  fire(`thanks:${date}`, { kind: 'thanks', title: 'Three thoughts', sub: pick(THANKS_LINES), tone: 'rose', icon: 'heart', fx: 'rise', rank: 2 })
 
 /** `lost` is kg since the previous weigh-in; `newLow` when it is lower than every earlier weight. */
 export const celebrateWeight = (date: string, kg: number, lost: number, newLow: boolean) =>
