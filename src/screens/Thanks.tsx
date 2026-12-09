@@ -78,7 +78,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
               </button>
             </div>
             {hint && <p className="nudge-text" aria-live="polite">{hint}</p>}
-            <label className="sr-only" htmlFor="thought-input">Something you're thankful for</label>
+            <label className="sr-only" htmlFor="thought-input">A thought to note</label>
             <input id="thought-input" ref={input} autoFocus dir="auto" value={text} onChange={(e) => setText(e.target.value)}
               placeholder="Something good..." maxLength={500} enterKeyHint="done" autoComplete="off" />
             <div className="row end">
