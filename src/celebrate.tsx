@@ -26,7 +26,7 @@ const WATER_LINES = ['Your body says thanks.', 'Hydration hero.', 'Glowing from 
 const DONE_LINES = ['Every single thing, ticked.', 'You showed up for yourself today.', 'Rest easy, you earned it.', 'That is a full day.']
 const MORNING_LINES = ['What a start to the day.', 'Morning handled. The rest is a bonus.', 'Off to a flying start.', 'Look at you, up and done.']
 const EVENING_LINES = ['Evening wrapped up. Go unwind.', 'Day closed out, beautifully.', 'Time to switch off.', 'Sleep well, you earned it.']
-const THANKS_LINES = ['Gratitude is a muscle. Look at you.', 'Three good things, noticed.', 'A little more light in the day.', 'Lovely. Keep noticing.']
+const THANKS_LINES = ['Three thoughts, noted.', 'Nice, your mind is on the page.', 'A little clarity for the day.', 'Lovely. Keep noting.']
 const WEIGHT_LINES = ['Small steps add up.', 'Quietly doing the work.', 'Trending the right way.']
 const LOW_LINES = ['Your lowest yet.', 'A new low, well earned.']
 

@@ -72,7 +72,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             }}
           >
             <div className="row">
-              <h2 className="grow">{date === today ? 'Today I\'m thankful for' : 'I\'m thankful for'}</h2>
+              <h2 className="grow">{date === today ? 'Today I\'m thinking about' : 'I was thinking about'}</h2>
               <button type="button" className="hint-chip" onClick={nudge}>
                 <Icon name="sparkle" size={14} />{hint ? 'Another nudge' : 'Need a nudge?'}
               </button>
