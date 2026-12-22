@@ -5,6 +5,7 @@ import { Badge, CAT_STYLE, Icon } from '../icons'
 import DayHeader from './DayHeader'
 import { PROMPTS } from '../thanks'
 import { celebrateThanks } from '../celebrate'
+import { MoodPicker, MoodTrend } from './Mood'
 
 /** A random prompt, never the same one twice in a row. */
 const randomPrompt = (current: string | null) => {
@@ -31,7 +32,9 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
 
   return (
     <>
-      <DayHeader store={store} title="Thoughts" date={date} setDate={setDate} />
+      <DayHeader store={store} title="Soul" date={date} setDate={setDate} />
+
+      <MoodPicker store={store} date={date} />
 
       <section className={`section tone-${CAT_STYLE.THANKS.tone}`}>
         <div className="section-head">
@@ -52,6 +55,8 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
           ))
         )}
       </section>
+
+      <MoodTrend store={store} />
 
       <button className="fab" aria-label="Add a thought" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
         <Icon name="plus" size={26} />

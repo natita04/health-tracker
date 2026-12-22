@@ -816,3 +816,35 @@ button.stat { width: 100%; }
 /* "Send me a notification" line in the item editor */
 label.check-line { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); }
 label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; accent-color: var(--ink); }
+
+/* ---------- menu (settings) ---------- */
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.menu-btn { width: var(--touch); height: var(--touch); background: var(--surface); }
+.page-head { display: flex; align-items: center; gap: 12px; }
+.page-head .circle-btn { width: var(--touch); height: var(--touch); background: var(--surface); flex: none; }
+.menu-group { background: var(--surface); padding-bottom: 6px; }
+.menu-group-title { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); padding: 0 10px 2px; }
+.menu-row { min-height: 60px; }
+.menu-label { display: flex; flex-direction: column; font-size: 16px; font-weight: 500; line-height: 1.3; min-width: 0; }
+.menu-label small { font-size: 13px; font-weight: 400; color: var(--ink-muted); }
+.workout-days { gap: 8px; justify-content: space-between; }
+.workout-days .chip { flex: 1; min-width: 0; height: 48px; padding: 0; justify-content: center; }
+
+/* ---------- home: group by time or category ---------- */
+.view-toggle { width: 100%; }
+.view-toggle button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.row-cat { align-self: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); color: var(--icon, var(--ink)); display: grid; place-items: center; }
+.rest-tile .tile-amount { font-size: 15px; }
+
+/* ---------- soul: mood ---------- */
+.mood-faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 0 2px 4px; }
+.mood-face {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px;
+  border-radius: var(--r-row); background: var(--rowbg); color: var(--butter-icon); font-size: 12px;
+}
+.mood-face span { color: var(--tile-text); }
+.mood-face[aria-checked='true'] { background: var(--ink); color: var(--on-ink); }
+.mood-face[aria-checked='true'] span { color: var(--on-ink); }
+.chart .dot { fill: var(--chart-line); opacity: .22; }
+.chart .axis-text { fill: var(--ink-muted); font: 400 11px 'Outfit', sans-serif; }
+.page-head h1:focus{outline:none}
