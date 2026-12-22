@@ -9,8 +9,8 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const short = (d: string) => fmt(d, { day: 'numeric', month: 'short' })
 
 /** The heart and the screen's name, then a week strip (Sunday first, always 7 days) to pick the day. */
-export default function DayHeader({ store, title, date, setDate, allowFuture }: {
-  store: Store; title: string; date: string; setDate: (d: string) => void; allowFuture?: boolean
+export default function DayHeader({ store, title, date, setDate, allowFuture, noDays }: {
+  store: Store; title: string; date: string; setDate: (d: string) => void; allowFuture?: boolean; noDays?: boolean
 }) {
   const today = todayIso()
   const openMenu = useOpenMenu()
@@ -25,7 +25,7 @@ export default function DayHeader({ store, title, date, setDate, allowFuture }: 
         <Logo label={title} />
         <button className="circle-btn muted-bg menu-btn" aria-label="Open menu" onClick={openMenu}><Icon name="menu" /></button>
       </div>
-      <section className="card week-card" aria-label="Week">
+      {!noDays && <section className="card week-card" aria-label="Week">
         <div className="card-head month-head">
           <button className="circle-btn muted-bg" aria-label="Previous week" onClick={() => setDate(addDays(date, -7))}><Icon name="chevron-left" /></button>
           <h2>{weekStart === thisWeek ? 'This week' : `${short(weekStart)} - ${short(addDays(weekStart, 6))}`}</h2>
@@ -48,7 +48,7 @@ export default function DayHeader({ store, title, date, setDate, allowFuture }: 
             )
           })}
         </div>
-      </section>
+      </section>}
     </header>
   )
 }

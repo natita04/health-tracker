@@ -20,7 +20,9 @@ const kg1 = (n: number) => n.toFixed(1)
 const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(d).toFixed(1)}`
 const dayNum = (s: string) => fromIso(s).getTime() / 86_400_000
 
-export default function WeightScreen({ store, date, setDate }: { store: Store; date: string; setDate: (d: string) => void }) {
+export default function WeightScreen({ store, date: _date, setDate }: { store: Store; date: string; setDate: (d: string) => void }) {
+  // No day picker here: weigh-ins are always for today.
+  const date = todayIso()
   const [range, setRange] = useState<Range>('1M')
   const [dialog, setDialog] = useState<null | 'log' | 'goal'>(null)
   const [showAll, setShowAll] = useState(false)
@@ -40,7 +42,7 @@ export default function WeightScreen({ store, date, setDate }: { store: Store; d
 
   return (
     <>
-      <DayHeader store={store} title="Weight" date={date} setDate={setDate} />
+      <DayHeader store={store} title="Weight" date={date} setDate={setDate} noDays />
 
       <section className="weight-hero">
         <span className="label">Current</span>
