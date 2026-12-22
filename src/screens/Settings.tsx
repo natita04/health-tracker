@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { isOn, type Store } from '../store'
-import { Badge, Icon, type IconName } from '../icons'
+import { Icon, type IconName } from '../icons'
 import { ALL_DAYS, isReminder } from '../types'
 import { readHomeView, saveHomeView, type HomeView } from '../prefs'
 import Plan, { GoalsCard, LETTER, ReminderDevice, TrackCard, WEEK } from './Plan'
@@ -9,19 +9,10 @@ export type MenuPage = 'hub' | 'track' | 'habits' | 'home' | 'goals' | 'walking'
 
 const TITLES: Record<MenuPage, string> = {
   hub: 'Settings', track: 'What I track', habits: 'My habits', home: 'Home layout', goals: 'Water & food',
-  walking: 'Walking', workouts: 'Workouts', notifications: 'Notifications',
+  walking: 'Steps', workouts: 'Workouts', notifications: 'Reminders',
 }
 
 const FULL: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' }
-
-/** One line under each page title, so the page needs no heading of its own. */
-const INTRO: Partial<Record<MenuPage, string>> = {
-  track: 'Turn parts of the app on or off. Items and history are kept.',
-  home: 'Water, steps and workout always stay on top.',
-  goals: 'Your daily targets for water, calories and protein.',
-  walking: 'Your step goal, and the days the steps tile shows.',
-  workouts: 'Pick the days you work out.',
-}
 
 const countDays = (mask: number | null) => WEEK.filter(([, b]) => (mask ?? ALL_DAYS) & (1 << b)).length
 const daysHint = (mask: number | null) => { const n = countDays(mask); return n === 7 ? 'Every day' : n === 0 ? 'No days yet' : `${n} day${n === 1 ? '' : 's'} a week` }
@@ -50,27 +41,23 @@ export default function Settings({ store, page, go, back }: { store: Store; page
         <h1 ref={title} tabIndex={-1} className="brand-name">{TITLES[page]}</h1>
       </header>
 
-      {INTRO[page] && <p className="page-sub">{INTRO[page]}</p>}
-
       {page === 'hub' && (
         <div className="settings stack-section fade">
-          <Group title="Your day">
-            <Row icon="sliders" label="What I track" hint="Turn parts of the app on or off" onClick={() => go('track')} />
-            <Row icon="list" label="My habits" hint="Supplements, beauty, lifestyle" onClick={() => go('habits')} />
-            <Row icon="layers" label="Home layout" hint={readHomeView() === 'time' ? 'Grouped by time of day' : 'Grouped by category'} onClick={() => go('home')} />
+          <Group title="Plan">
+            <Row icon="list" label="Habits" onClick={() => go('habits')} />
+            <Row icon="bell" label="Reminders" hint={reminders ? `${reminders} set` : undefined} onClick={() => go('notifications')} />
           </Group>
           {(intakeOn || isOn(store, 'WALK') || isOn(store, 'WORKOUT')) && (
-            <Group title="Goals & days">
-              {intakeOn && <Row icon="droplet" label="Water & food" hint="Daily goals" onClick={() => go('goals')} />}
-              {isOn(store, 'WALK') && <Row icon="steps" label="Walking" hint={`Goal · ${daysHint(store.activityDays.WALK)}`} onClick={() => go('walking')} />}
+            <Group title="Goals">
+              {intakeOn && <Row icon="droplet" label="Water & food" onClick={() => go('goals')} />}
+              {isOn(store, 'WALK') && <Row icon="steps" label="Steps" hint={daysHint(store.activityDays.WALK)} onClick={() => go('walking')} />}
               {isOn(store, 'WORKOUT') && <Row icon="dumbbell" label="Workouts" hint={daysHint(store.activityDays.WORKOUT)} onClick={() => go('workouts')} />}
             </Group>
           )}
-          <Group title="Reminders">
-            <Row icon="bell" label="Notifications" hint={reminders ? `${reminders} reminder${reminders === 1 ? '' : 's'}, alerts on this device` : 'Alerts on this device and your reminders'} onClick={() => go('notifications')} />
-          </Group>
-          <Group title="Account">
-            <Row icon="download" label="Download backup" hint="Your plan, weights and meals as a file" onClick={() => void store.exportBackup()} action />
+          <Group title="App">
+            <Row icon="sliders" label="What I track" onClick={() => go('track')} />
+            <Row icon="layers" label="Home layout" hint={readHomeView() === 'time' ? 'By time' : 'By category'} onClick={() => go('home')} />
+            <Row icon="download" label="Download backup"  onClick={() => void store.exportBackup()} action />
             <Row icon="sparkle" label="Run setup again" onClick={() => { back(); store.restartOnboarding() }} action />
             <Row icon="logout" label={store.isGuest ? 'Exit guest view' : 'Log out'} onClick={() => void store.signOut()} action danger />
           </Group>
@@ -89,16 +76,9 @@ export default function Settings({ store, page, go, back }: { store: Store; page
       )}
       {page === 'workouts' && <div className="settings stack-section fade"><DaysCard store={store} kind="WORKOUT" /></div>}
       {page === 'notifications' && (
-        <div className="fade">
-          <div className="settings stack-section">
+        <div className="fade stack-section">
+          <div className="settings">
             <section className="section">
-              <div className="section-head">
-                <Badge name="bell" />
-                <div>
-                  <h2>On this device</h2>
-                  <div className="sub">Reminders and item alerts arrive here.</div>
-                </div>
-              </div>
               <ReminderDevice store={store} empty={false} />
             </section>
           </div>
@@ -160,15 +140,6 @@ function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
   const walk = kind === 'WALK'
   return (
     <section className="section">
-      {walk && (
-        <div className="section-head">
-          <Badge name="calendar" />
-          <div>
-            <h2>Days</h2>
-            <div className="sub">{daysHint(mask)}</div>
-          </div>
-        </div>
-      )}
       <div className="notify-body">
         <div className="chips day-chips workout-days" role="group" aria-label={walk ? 'Walking days' : 'Workout days'}>
           {WEEK.map(([name, bit]) => (
@@ -176,7 +147,7 @@ function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
               className={mask & (1 << bit) ? 'chip on' : 'chip'} onClick={() => toggle(bit)}>{LETTER[name]}</button>
           ))}
         </div>
-        <p className="empty-line">{walk ? '' : `${daysHint(mask)}. `}{walk ? 'On the other days the steps tile is left out.' : 'On the other days the workout is left out.'}</p>
+        <p className="empty-line">{daysHint(mask)}</p>
       </div>
     </section>
   )
