@@ -1,23 +1,32 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { isOn, type Store } from '../store'
 import { Badge, Icon, type IconName } from '../icons'
-import { ALL_DAYS } from '../types'
+import { ALL_DAYS, isReminder } from '../types'
+import { readHomeView, saveHomeView, type HomeView } from '../prefs'
 import Plan, { GoalsCard, LETTER, ReminderDevice, TrackCard, WEEK } from './Plan'
 
-export type MenuPage = 'hub' | 'track' | 'goals' | 'workouts' | 'habits' | 'notifications'
+export type MenuPage = 'hub' | 'track' | 'habits' | 'home' | 'goals' | 'walking' | 'workouts' | 'notifications'
 
 const TITLES: Record<MenuPage, string> = {
-  hub: 'Settings', track: 'What I track', goals: 'Daily goals', workouts: 'Workout days', habits: 'Habits & rules', notifications: 'Notifications',
+  hub: 'Settings', track: 'What I track', habits: 'My habits', home: 'Home layout', goals: 'Water & food',
+  walking: 'Walking', workouts: 'Workouts', notifications: 'Notifications',
 }
 
 const FULL: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' }
 
-/** The menu: a hub of grouped rows that drill down into one page each. */
+const countDays = (mask: number | null) => WEEK.filter(([, b]) => (mask ?? ALL_DAYS) & (1 << b)).length
+const daysHint = (mask: number | null) => { const n = countDays(mask); return n === 7 ? 'Every day' : n === 0 ? 'No days yet' : `${n} day${n === 1 ? '' : 's'} a week` }
+
+/**
+ * The menu: a hub of grouped rows, one page each.
+ *   Your day        what shows on Habits: what you track, your habits, how they are grouped
+ *   Goals & days    amounts and weekdays for water, food, walking and workouts
+ *   Reminders       the device switch and your reminders, together
+ *   Account         backup, setup, log out
+ */
 export default function Settings({ store, page, go, back }: { store: Store; page: MenuPage; go: (p: MenuPage) => void; back: () => void }) {
-  const workoutsOn = isOn(store, 'WORKOUT')
-  const goalsOn = isOn(store, 'WATER') || isOn(store, 'FOOD') || isOn(store, 'WALK')
-  const days = store.workoutDays ?? ALL_DAYS
-  const dayCount = WEEK.filter(([, b]) => days & (1 << b)).length
+  const intakeOn = isOn(store, 'WATER') || isOn(store, 'FOOD')
+  const reminders = store.tasks.filter(isReminder).length
 
   // Move focus to the new page's title so keyboard and screen reader users aren't left on a removed button.
   const title = useRef<HTMLHeadingElement>(null)
@@ -34,17 +43,23 @@ export default function Settings({ store, page, go, back }: { store: Store; page
 
       {page === 'hub' && (
         <div className="settings stack-section fade">
-          <Group title="Tracking">
+          <Group title="Your day">
             <Row icon="sliders" label="What I track" hint="Turn parts of the app on or off" onClick={() => go('track')} />
-            {goalsOn && <Row icon="droplet" label="Daily goals" hint="Water, steps, calories, protein" onClick={() => go('goals')} />}
-            {workoutsOn && <Row icon="dumbbell" label="Workout days" hint={dayCount === 7 ? 'Every day' : dayCount === 0 ? 'No days yet' : `${dayCount} days a week`} onClick={() => go('workouts')} />}
+            <Row icon="list" label="My habits" hint="Supplements, beauty, lifestyle" onClick={() => go('habits')} />
+            <Row icon="layers" label="Home layout" hint={readHomeView() === 'time' ? 'Grouped by time of day' : 'Grouped by category'} onClick={() => go('home')} />
           </Group>
-          <Group title="Plan">
-            <Row icon="list" label="Habits & rules" hint="Supplements, beauty, lifestyle, reminders" onClick={() => go('habits')} />
-            <Row icon="bell" label="Notifications" hint="Reminders on this device" onClick={() => go('notifications')} />
+          {(intakeOn || isOn(store, 'WALK') || isOn(store, 'WORKOUT')) && (
+            <Group title="Goals & days">
+              {intakeOn && <Row icon="droplet" label="Water & food" hint="Daily goals" onClick={() => go('goals')} />}
+              {isOn(store, 'WALK') && <Row icon="steps" label="Walking" hint={`Goal · ${daysHint(store.activityDays.WALK)}`} onClick={() => go('walking')} />}
+              {isOn(store, 'WORKOUT') && <Row icon="dumbbell" label="Workouts" hint={daysHint(store.activityDays.WORKOUT)} onClick={() => go('workouts')} />}
+            </Group>
+          )}
+          <Group title="Reminders">
+            <Row icon="bell" label="Notifications" hint={reminders ? `${reminders} reminder${reminders === 1 ? '' : 's'}, alerts on this device` : 'Alerts on this device and your reminders'} onClick={() => go('notifications')} />
           </Group>
           <Group title="Account">
-            <Row icon="download" label="Download backup" hint="Everything as a file" onClick={() => void store.exportBackup()} action />
+            <Row icon="download" label="Download backup" hint="Your plan, weights and meals as a file" onClick={() => void store.exportBackup()} action />
             <Row icon="sparkle" label="Run setup again" onClick={() => { back(); store.restartOnboarding() }} action />
             <Row icon="logout" label={store.isGuest ? 'Exit guest view' : 'Log out'} onClick={() => void store.signOut()} action danger />
           </Group>
@@ -52,21 +67,31 @@ export default function Settings({ store, page, go, back }: { store: Store; page
       )}
 
       {page === 'track' && <div className="settings stack-section fade"><TrackCard store={store} /></div>}
-      {page === 'goals' && <div className="settings stack-section fade"><GoalsCard store={store} /></div>}
-      {page === 'workouts' && <div className="settings stack-section fade"><WorkoutDays store={store} /></div>}
-      {page === 'habits' && <div className="fade"><Plan store={store} /></div>}
-      {page === 'notifications' && (
+      {page === 'habits' && <div className="fade"><Plan store={store} mode="habits" /></div>}
+      {page === 'home' && <div className="settings stack-section fade"><HomeLayout /></div>}
+      {page === 'goals' && <div className="settings stack-section fade"><GoalsCard store={store} part="intake" /></div>}
+      {page === 'walking' && (
         <div className="settings stack-section fade">
-          <section className="section">
-            <div className="section-head">
-              <Badge name="bell" />
-              <div>
-                <h2>On this device</h2>
-                <div className="sub">Reminders and item notifications arrive here.</div>
+          <GoalsCard store={store} part="walk" />
+          <DaysCard store={store} kind="WALK" />
+        </div>
+      )}
+      {page === 'workouts' && <div className="settings stack-section fade"><DaysCard store={store} kind="WORKOUT" /></div>}
+      {page === 'notifications' && (
+        <div className="fade">
+          <div className="settings stack-section">
+            <section className="section">
+              <div className="section-head">
+                <Badge name="bell" />
+                <div>
+                  <h2>On this device</h2>
+                  <div className="sub">Reminders and item alerts arrive here.</div>
+                </div>
               </div>
-            </div>
-            <ReminderDevice store={store} empty={false} />
-          </section>
+              <ReminderDevice store={store} empty={false} />
+            </section>
+          </div>
+          <Plan store={store} mode="reminders" />
         </div>
       )}
     </>
@@ -94,28 +119,58 @@ function Row({ icon, label, hint, onClick, action, danger }: {
   )
 }
 
-/** Pick the weekdays you work out. Other days show as rest days on Habits. */
-function WorkoutDays({ store }: { store: Store }) {
-  const mask = store.workoutDays ?? ALL_DAYS
-  const toggle = (bit: number) => void store.setWorkoutDays(mask ^ (1 << bit))
-  const n = WEEK.filter(([, b]) => mask & (1 << b)).length
+/** How Habits groups the day's items. Kept on this device. */
+function HomeLayout() {
+  const [view, setView] = useState<HomeView>(readHomeView)
+  const pick = (v: HomeView) => { setView(v); saveHomeView(v) }
+  const options: [HomeView, IconName, string, string][] = [
+    ['time', 'clock', 'By time of day', 'Morning, afternoon and evening'],
+    ['category', 'layers', 'By category', 'Supplements, beauty and lifestyle'],
+  ]
   return (
     <section className="section">
       <div className="section-head">
-        <Badge name="dumbbell" />
+        <Badge name="layers" />
         <div>
-          <h2>Which days do you work out?</h2>
-          <div className="sub">{n === 7 ? 'Every day' : n === 0 ? 'No workouts planned' : `${n} day${n === 1 ? '' : 's'} a week`}</div>
+          <h2>Group Habits</h2>
+          <div className="sub">Water, steps and workout always stay on top.</div>
+        </div>
+      </div>
+      <div role="radiogroup" aria-label="Group Habits">
+        {options.map(([id, icon, label, hint]) => (
+          <button key={id} role="radio" aria-checked={view === id} className="quiet-row menu-row" onClick={() => pick(id)}>
+            <Icon name={icon} size={20} />
+            <span className="menu-label">{label}<small>{hint}</small></span>
+            {view === id && <Icon name="tick" size={18} />}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Pick the weekdays walking or workouts happen on. On the other days they simply don't show on Habits. */
+function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
+  const mask = store.activityDays[kind] ?? ALL_DAYS
+  const toggle = (bit: number) => void store.setActivityDays(kind, mask ^ (1 << bit))
+  const walk = kind === 'WALK'
+  return (
+    <section className="section">
+      <div className="section-head">
+        <Badge name={walk ? 'steps' : 'dumbbell'} />
+        <div>
+          <h2>{walk ? 'Which days do you walk?' : 'Which days do you work out?'}</h2>
+          <div className="sub">{daysHint(mask)}</div>
         </div>
       </div>
       <div className="notify-body">
-        <div className="chips day-chips workout-days" role="group" aria-label="Workout days">
+        <div className="chips day-chips workout-days" role="group" aria-label={walk ? 'Walking days' : 'Workout days'}>
           {WEEK.map(([name, bit]) => (
             <button type="button" key={name} aria-label={FULL[name]} aria-pressed={(mask & (1 << bit)) !== 0}
               className={mask & (1 << bit) ? 'chip on' : 'chip'} onClick={() => toggle(bit)}>{LETTER[name]}</button>
           ))}
         </div>
-        <p className="empty-line">On the other days Habits shows a rest day instead of a workout.</p>
+        <p className="empty-line">{walk ? 'On the other days the steps tile is left out.' : 'On the other days the workout is left out.'}</p>
       </div>
     </section>
   )

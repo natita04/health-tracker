@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { newSince, UPGRADES, VERSION } from './defaults'
 import { addDays, isScheduled, todayIso } from './dates'
+import { NO_FILTER, withActivityDays, type ActivityDays } from './prefs'
 import { areaOf, isReminder, partRank, KCAL_GOAL, PROTEIN_GOAL, WATER_MAX, WATER_PORTION_L, WATER_PORTIONS, type Area, type FoodEntry, type FoodEstimate, type FoodGoals, type FoodIdea, type FoodInput, type FoodPhoto, type SavedFood, type Task, type Weight } from './types'
 
 const HISTORY_DAYS = 120
@@ -75,7 +76,7 @@ export function useStore(userId: string) {
   /** false until the moods table exists (see supabase/schema.sql) */
   const [moodsReady, setMoodsReady] = useState(true)
   /** Weekdays you work out (days_mask bits); null until you pick them: workouts keep their own days. */
-  const [workoutDays, setWorkoutDaysState] = useState<number | null>(null)
+  const [activityDays, setActivityDaysState] = useState<ActivityDays>(NO_FILTER)
   const [goal, setGoalState] = useState<number | null>(null)
   const [food, setFood] = useState<FoodEntry[]>([])
   const [savedFoods, setSavedFoods] = useState<SavedFood[]>([])
@@ -128,8 +129,13 @@ export function useStore(userId: string) {
         const code = (e as { code?: string } | null)?.code
         setMoodsReady(code !== '42P01' && code !== 'PGRST205')
       }
+      // Separate reads, so one missing column doesn't hide the other.
       const wd = await supabase.from('user_settings').select('workout_days').maybeSingle()
-      setWorkoutDaysState(!wd.error && wd.data?.workout_days != null ? Number(wd.data.workout_days) : null)
+      const kd = await supabase.from('user_settings').select('walk_days').maybeSingle()
+      setActivityDaysState({
+        WORKOUT: !wd.error && wd.data?.workout_days != null ? Number(wd.data.workout_days) : null,
+        WALK: !kd.error && kd.data?.walk_days != null ? Number(kd.data.walk_days) : null,
+      })
       try {
         const [fe, sf] = await Promise.all([
           fetchAll<FoodEntry>((a, b) =>
@@ -173,7 +179,7 @@ export function useStore(userId: string) {
   // Workouts only fall on the weekdays you picked as workout days.
   const active = tasks
     .filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
-    .map((t) => (t.category === 'WORKOUT' && workoutDays != null && !t.every_days ? { ...t, days_mask: t.days_mask & workoutDays } : t))
+    .map((t) => withActivityDays(t, activityDays))
 
   const setDoneLocal = (date: string, id: string, on: boolean) =>
     setDone((prev) => {
@@ -242,11 +248,12 @@ export function useStore(userId: string) {
     if (error) { setMoods(before); fail(error) }
   }
 
-  async function setWorkoutDays(mask: number) {
-    const before = workoutDays
-    setWorkoutDaysState(mask)
-    const { error } = await supabase.from('user_settings').upsert({ user_id: userId, workout_days: mask })
-    if (error) { setWorkoutDaysState(before); fail(error) }
+  async function setActivityDays(kind: 'WORKOUT' | 'WALK', mask: number) {
+    const before = activityDays
+    setActivityDaysState((p) => ({ ...p, [kind]: mask }))
+    const col = kind === 'WORKOUT' ? 'workout_days' : 'walk_days'
+    const { error } = await supabase.from('user_settings').upsert({ user_id: userId, [col]: mask })
+    if (error) { setActivityDaysState(before); fail(error) }
   }
 
   async function setGoal(kg: number | null) {
@@ -409,10 +416,10 @@ export function useStore(userId: string) {
 
   return {
     userId, isGuest: false, signOut: async (): Promise<void> => { await supabase.auth.signOut() },
-    tasks: active, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady, moods, moodsReady, workoutDays, goal, food, savedFoods, foodReady, foodGoals,
+    tasks: active, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady, moods, moodsReady, activityDays, goal, food, savedFoods, foodReady, foodGoals,
     hidden, waterGoal, needsOnboarding, setHidden, setWaterGoal, finishOnboarding, restartOnboarding: () => setNeedsOnboarding(true),
     loading, error, clearError: () => setError(null), reload: load,
-    toggle, setWater, setMood, setWorkoutDays, addThought, removeThought, setGoal, saveWeight, deleteWeight, saveTask, archiveTask, exportBackup,
+    toggle, setWater, setMood, setActivityDays, addThought, removeThought, setGoal, saveWeight, deleteWeight, saveTask, archiveTask, exportBackup,
     addFood, updateFood, removeFood, updateSavedFood, removeSavedFood, estimateFood, suggestFood, setFoodGoals,
   }
 }

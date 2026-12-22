@@ -10,7 +10,7 @@ const FEATURES: { icon: IconName; tone: string; kicker: string; title: string; t
   {
     icon: 'check-circle', tone: CAT_STYLE.WALK.tone, kicker: 'Habits', demo: 'habits',
     title: 'Your whole day on one screen',
-    text: 'Water, steps and workout up top, then everything else by time of day or by category, whichever you prefer. Workouts follow your weekly schedule, so rest days stay clear.',
+    text: 'Water, steps and workout up top, then everything else by time of day or by category, whichever you prefer. Walking and workouts follow the weekdays you choose, so rest days stay clear.',
   },
   {
     icon: 'apple', tone: CAT_STYLE.FOOD.tone, kicker: 'Food', demo: 'food',

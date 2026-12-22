@@ -15,13 +15,16 @@ const daysLabel = (t: Task) =>
     : t.days_mask === ALL_DAYS ? 'Every day' : WEEK.filter(([, b]) => t.days_mask & (1 << b)).map(([n]) => n).join(', ')
 
 /** The items on your plan (everything but water, steps and workouts), grouped by category, to edit or add to. */
-export default function Plan({ store }: { store: Store }) {
+export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 'habits' | 'reminders' }) {
+  const reminders = mode === 'reminders'
+  // Habits are everything but water, steps, workouts and reminders; reminders get their own list under Notifications.
+  const listed = CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT' && (reminders ? c.id === 'CHORE' : c.id !== 'CHORE'))
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
 
   const addNew = () => setEditing({
     isNew: true,
     task: {
-      id: `custom_${crypto.randomUUID().slice(0, 8)}`, category: 'BEAUTY', title: '', details: '',
+      id: `custom_${crypto.randomUUID().slice(0, 8)}`, category: reminders ? 'CHORE' : 'BEAUTY', title: '', details: '',
       duration_min: null, days_mask: ALL_DAYS, time_minutes: null, videos: null, steps: null, start_date: null, end_date: null,
       sort_order: Math.max(0, ...store.tasks.map((t) => t.sort_order)) + 1, archived: false,
     },
@@ -32,11 +35,10 @@ export default function Plan({ store }: { store: Store }) {
       {/* Every group is the same white card: icon, title and subtitle, then grey rows. */}
       <div className="settings stack-section">
         {/* Water, Steps and Workout are set under Daily goals and Workout days, so they have no list of their own. */}
-        {CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT').map((c) => {
+        {listed.map((c) => {
           const items = store.tasks
             .filter((t) => t.category === c.id)
             .sort((a, b) => partRank(a) - partRank(b) || (a.time_minutes ?? -1) - (b.time_minutes ?? -1) || a.sort_order - b.sort_order)
-          const reminders = c.id === 'CHORE'
           // The Reminders section always shows, so there's a place to see how they work.
           if (!items.length && !reminders) return null
           return (
@@ -45,6 +47,7 @@ export default function Plan({ store }: { store: Store }) {
                 <Badge name={CAT_STYLE[c.id].icon} />
                 <div>
                   <h2>{c.label}</h2>
+                  {reminders && <div className="sub">A ping on the days and time you choose.</div>}
                 </div>
               </div>
               {items.map((t) => (
@@ -64,19 +67,19 @@ export default function Plan({ store }: { store: Store }) {
                 </button>
               ))}
               {reminders && !items.length && (
-                <p className="empty-line">Nothing yet. Tap Add item and pick Reminders: it pings you on the days and time you choose.</p>
+                <p className="empty-line">Nothing yet. Tap the plus to add one.</p>
               )}
             </section>
           )
         })}
       </div>
 
-      <button className="fab" aria-label="Add item" onClick={addNew}><Icon name="plus" size={26} /></button>
+      <button className="fab" aria-label={reminders ? 'Add reminder' : 'Add item'} onClick={addNew}><Icon name="plus" size={26} /></button>
 
       {editing && (
         <EditDialog
           task={editing.task}
-          categories={CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT').filter((c) => { const a = areaOf(c.id); return !a || isOn(store, a) })}
+          categories={listed.filter((c) => { const a = areaOf(c.id); return !a || isOn(store, a) })}
           isNew={editing.isNew}
           onClose={() => setEditing(null)}
           onSave={(t) => { void store.saveTask(t); setEditing(null) }}
@@ -113,7 +116,7 @@ export function TrackCard({ store }: { store: Store }) {
 }
 
 /** Daily water, calorie and protein goals in one card; each field saves when you leave it. */
-export function GoalsCard({ store }: { store: Store }) {
+export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'walk' }) {
   const [water, setWater] = useState(String(store.waterGoal))
   const litres = Number(water.replace(',', '.'))
   const waterOk = litres >= 0.5 && litres <= 8
@@ -161,18 +164,18 @@ export function GoalsCard({ store }: { store: Store }) {
   return (
     <section className="section">
       <div className="section-head">
-        <Badge name="droplet" />
-        <div><h2>Daily goals</h2></div>
+        <Badge name={part === 'walk' ? 'steps' : 'droplet'} />
+        <div><h2>{part === 'walk' ? 'Walking goal' : 'Daily goals'}</h2></div>
       </div>
       <div className="notify-body">
-        {isOn(store, 'WATER') && (
+        {part === 'intake' && isOn(store, 'WATER') && (
           <label className="time-row goal-row">Water
             <input inputMode="decimal" value={water} className={waterOk ? '' : 'invalid'}
               onChange={(e) => setWater(e.target.value)} onBlur={saveWater} />
             <span>L</span>
           </label>
         )}
-        {isOn(store, 'WALK') && walk && (
+        {part === 'walk' && walk && (
           <label className="time-row goal-row steps-row">Walking
             <input inputMode="numeric" value={stepGoal} className={stepOk ? '' : 'invalid'}
               onChange={(e) => setStepGoal(e.target.value.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveSteps(stepUnit, stepGoal)} />
@@ -180,7 +183,7 @@ export function GoalsCard({ store }: { store: Store }) {
               onClick={() => pickUnit(stepUnit === 'steps' ? 'min' : 'steps')}>{stepUnit === 'steps' ? 'steps' : 'min'}</button>
           </label>
         )}
-        {isOn(store, 'FOOD') && <>
+        {part === 'intake' && isOn(store, 'FOOD') && <>
         <label className="time-row goal-row">Calories, at most
           <input inputMode="numeric" value={kcal} className={kcalOk ? '' : 'invalid'}
             onChange={(e) => setKcal(e.target.value)} onBlur={save} />
@@ -334,10 +337,10 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   return (
     <div className="overlay" onClick={onClose}>
       <form className="dialog stack" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (valid) save() }}>
-        <h2>{isNew ? 'New item' : 'Edit item'}</h2>
+        <h2>{category === 'CHORE' ? (isNew ? 'New reminder' : 'Edit reminder') : isNew ? 'New item' : 'Edit item'}</h2>
 
-        <span className="label">{isNew && !category ? 'What kind of item?' : 'Category'}</span>
-        <div className="chips">
+        {categories.length > 1 && <span className="label">{isNew && !category ? 'What kind of item?' : 'Category'}</span>}
+        <div className="chips" hidden={categories.length <= 1}>
           {categories.map((c) => (
             <button type="button" key={c.id} className={category === c.id ? 'chip on' : 'chip'} onClick={() => setCategory(c.id)}>
               <Icon name={CAT_STYLE[c.id].icon} size={16} />{c.label}

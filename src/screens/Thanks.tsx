@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Store } from '../store'
 import { addDays, fmt, todayIso } from '../dates'
-import { Badge, CAT_STYLE, Icon } from '../icons'
+import { Icon } from '../icons'
 import DayHeader from './DayHeader'
 import { PROMPTS } from '../thanks'
 import { celebrateThanks } from '../celebrate'
@@ -36,27 +36,26 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
 
       <MoodPicker store={store} date={date} />
 
-      <section className={`section tone-${CAT_STYLE.THANKS.tone}`}>
-        <div className="section-head">
-          <Badge name="heart" />
-          <div>
-            <h2>Thoughts</h2>
-          </div>
-        </div>
+      <MoodTrend store={store} />
+
+      {/* What's on your mind, as bubbles under the trend. */}
+      <section className="mind" aria-label="In my mind">
+        <h2 className="mind-title">In my mind</h2>
         {!store.thoughtsReady ? (
           <p className="empty-line">Thoughts can't be saved yet: the database needs its one-time update (the SQL from setup).</p>
+        ) : items.length === 0 ? (
+          <p className="empty-line">Nothing yet. Tap the plus to add what's on your mind.</p>
         ) : (
-          items.map((t, i) => (
-            <div key={t.id} className="thought">
-              <span className="num">{i + 1}</span>
-              <span className="thought-text" dir="auto">{t.text}</span>
-              <button className="icon-btn" aria-label="Remove" onClick={() => void store.removeThought(date, t.id)}><Icon name="x" /></button>
-            </div>
-          ))
+          <ul className="bubbles tone-butter">
+            {items.map((t) => (
+              <li key={t.id} className="bubble">
+                <span dir="auto">{t.text}</span>
+                <button className="bubble-x" aria-label={`Remove: ${t.text}`} onClick={() => void store.removeThought(date, t.id)}><Icon name="x" size={14} /></button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
-
-      <MoodTrend store={store} />
 
       <button className="fab" aria-label="Add a thought" disabled={!store.thoughtsReady} onClick={() => setAdding(true)}>
         <Icon name="plus" size={26} />
@@ -77,7 +76,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             }}
           >
             <div className="row">
-              <h2 className="grow">{date === today ? 'Today I\'m thinking about' : 'I was thinking about'}</h2>
+              <h2 className="grow">In my mind...</h2>
               <button type="button" className="hint-chip" onClick={nudge}>
                 <Icon name="sparkle" size={14} />{hint ? 'Another nudge' : 'Need a nudge?'}
               </button>
@@ -101,8 +100,8 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             {pastDays.map((d) => (
               <div key={d} className="past-day">
                 <div className="past-date">{d === addDays(today, -1) ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-                <ul>
-                  {store.thoughts[d].map((t) => <li key={t.id} dir="auto">{t.text}</li>)}
+                <ul className="bubbles tone-butter">
+                  {store.thoughts[d].map((t) => <li key={t.id} className="bubble" dir="auto">{t.text}</li>)}
                 </ul>
               </div>
             ))}
