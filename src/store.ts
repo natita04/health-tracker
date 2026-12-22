@@ -70,6 +70,12 @@ export function useStore(userId: string) {
   const [thoughts, setThoughts] = useState<Record<string, Thought[]>>({})
   /** false until the thoughts table exists (see supabase/schema.sql) */
   const [thoughtsReady, setThoughtsReady] = useState(true)
+  /** date -> mood 1..5 */
+  const [moods, setMoods] = useState<Record<string, number>>({})
+  /** false until the moods table exists (see supabase/schema.sql) */
+  const [moodsReady, setMoodsReady] = useState(true)
+  /** Weekdays you work out (days_mask bits); null until you pick them: workouts keep their own days. */
+  const [workoutDays, setWorkoutDaysState] = useState<number | null>(null)
   const [goal, setGoalState] = useState<number | null>(null)
   const [food, setFood] = useState<FoodEntry[]>([])
   const [savedFoods, setSavedFoods] = useState<SavedFood[]>([])
@@ -113,6 +119,18 @@ export function useStore(userId: string) {
         setThoughtsReady(false)
       }
       try {
+        const mo = await fetchAll<{ date: string; score: number }>((a, b) =>
+          supabase.from('moods').select('date,score').order('date').range(a, b))
+        setMoods(Object.fromEntries(mo.map((m) => [m.date, Number(m.score)])))
+        setMoodsReady(true)
+      } catch (e) {
+        // Only a missing table means "run the SQL"; a network blip should not say that.
+        const code = (e as { code?: string } | null)?.code
+        setMoodsReady(code !== '42P01' && code !== 'PGRST205')
+      }
+      const wd = await supabase.from('user_settings').select('workout_days').maybeSingle()
+      setWorkoutDaysState(!wd.error && wd.data?.workout_days != null ? Number(wd.data.workout_days) : null)
+      try {
         const [fe, sf] = await Promise.all([
           fetchAll<FoodEntry>((a, b) =>
             supabase.from('food_entries').select(FOOD_COLS).gte('date', since).order('created_at').range(a, b)),
@@ -152,7 +170,10 @@ export function useStore(userId: string) {
   useEffect(() => { void load() }, [load])
 
   // Items of parts you turned off stay in the database, they just don't show anywhere.
-  const active = tasks.filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
+  // Workouts only fall on the weekdays you picked as workout days.
+  const active = tasks
+    .filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
+    .map((t) => (t.category === 'WORKOUT' && workoutDays != null && !t.every_days ? { ...t, days_mask: t.days_mask & workoutDays } : t))
 
   const setDoneLocal = (date: string, id: string, on: boolean) =>
     setDone((prev) => {
@@ -209,6 +230,23 @@ export function useStore(userId: string) {
     if (id.startsWith('temp-')) return
     const { error } = await supabase.from('thoughts').delete().eq('id', id)
     if (error) { setThoughts((p) => ({ ...p, [date]: before })); fail(error) }
+  }
+
+  /** One mood a day; null clears it. */
+  async function setMood(date: string, score: number | null) {
+    const before = moods
+    setMoods((p) => { const n = { ...p }; if (score == null) delete n[date]; else n[date] = score; return n })
+    const { error } = score == null
+      ? await supabase.from('moods').delete().eq('date', date)
+      : await supabase.from('moods').upsert({ user_id: userId, date, score })
+    if (error) { setMoods(before); fail(error) }
+  }
+
+  async function setWorkoutDays(mask: number) {
+    const before = workoutDays
+    setWorkoutDaysState(mask)
+    const { error } = await supabase.from('user_settings').upsert({ user_id: userId, workout_days: mask })
+    if (error) { setWorkoutDaysState(before); fail(error) }
   }
 
   async function setGoal(kg: number | null) {
@@ -371,10 +409,10 @@ export function useStore(userId: string) {
 
   return {
     userId, isGuest: false, signOut: async (): Promise<void> => { await supabase.auth.signOut() },
-    tasks: active, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady, goal, food, savedFoods, foodReady, foodGoals,
+    tasks: active, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady, moods, moodsReady, workoutDays, goal, food, savedFoods, foodReady, foodGoals,
     hidden, waterGoal, needsOnboarding, setHidden, setWaterGoal, finishOnboarding, restartOnboarding: () => setNeedsOnboarding(true),
     loading, error, clearError: () => setError(null), reload: load,
-    toggle, setWater, addThought, removeThought, setGoal, saveWeight, deleteWeight, saveTask, archiveTask, exportBackup,
+    toggle, setWater, setMood, setWorkoutDays, addThought, removeThought, setGoal, saveWeight, deleteWeight, saveTask, archiveTask, exportBackup,
     addFood, updateFood, removeFood, updateSavedFood, removeSavedFood, estimateFood, suggestFood, setFoodGoals,
   }
 }

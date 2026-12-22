@@ -4,17 +4,17 @@ import { isOn, type Store } from '../store'
 import { fmt, formatTime, parseTime, todayIso } from '../dates'
 import { MORE_WORKOUTS_URL } from '../defaults'
 import { ALL_DAYS, AREAS, areaOf, CATEGORIES, isReminder, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
-import { Logo } from '../Logo'
 import { areaStyle, Badge, CAT_STYLE, Icon } from '../icons'
 
 // Display order Sun..Sat, with their days_mask bit (Monday = bit 0).
-const WEEK: [string, number][] = [['Sun', 6], ['Mon', 0], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]]
-const LETTER: Record<string, string> = { Sun: 'S', Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'T', Fri: 'F', Sat: 'S' }
+export const WEEK: [string, number][] = [['Sun', 6], ['Mon', 0], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]]
+export const LETTER: Record<string, string> = { Sun: 'S', Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'T', Fri: 'F', Sat: 'S' }
 
 const daysLabel = (t: Task) =>
   t.every_days ? (t.every_days === 1 ? 'Every day' : `Every ${t.every_days} days`)
     : t.days_mask === ALL_DAYS ? 'Every day' : WEEK.filter(([, b]) => t.days_mask & (1 << b)).map(([n]) => n).join(', ')
 
+/** The items on your plan (everything but water, steps and workouts), grouped by category, to edit or add to. */
 export default function Plan({ store }: { store: Store }) {
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
 
@@ -29,22 +29,15 @@ export default function Plan({ store }: { store: Store }) {
 
   return (
     <>
-      <header className="app-head">
-        <Logo label="Settings" />
-      </header>
-
       {/* Every group is the same white card: icon, title and subtitle, then grey rows. */}
       <div className="settings stack-section">
-        <TrackCard store={store} />
-        {(isOn(store, 'WATER') || isOn(store, 'FOOD') || isOn(store, 'WALK')) && <GoalsCard store={store} />}
-
-        {/* Water and Steps are set under Daily goals, and Workout is a single daily tick, so they have no list of their own. */}
+        {/* Water, Steps and Workout are set under Daily goals and Workout days, so they have no list of their own. */}
         {CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT').map((c) => {
           const items = store.tasks
             .filter((t) => t.category === c.id)
             .sort((a, b) => partRank(a) - partRank(b) || (a.time_minutes ?? -1) - (b.time_minutes ?? -1) || a.sort_order - b.sort_order)
           const reminders = c.id === 'CHORE'
-          // The Reminders section always shows: it's where this device's notifications get turned on.
+          // The Reminders section always shows, so there's a place to see how they work.
           if (!items.length && !reminders) return null
           return (
             <section key={c.id} className={`section tone-${CAT_STYLE[c.id].tone}`}>
@@ -70,22 +63,12 @@ export default function Plan({ store }: { store: Store }) {
                   <Icon name="chevron-right" />
                 </button>
               ))}
-              {reminders && <ReminderDevice store={store} empty={!items.length} />}
+              {reminders && !items.length && (
+                <p className="empty-line">Nothing yet. Tap Add item and pick Reminders: it pings you on the days and time you choose.</p>
+              )}
             </section>
           )
         })}
-
-        <section className="section">
-          <div className="section-head">
-            <Badge name="user" />
-            <div><h2>Account</h2></div>
-          </div>
-          <div className="quiet-list">
-            <button className="quiet-row" onClick={store.restartOnboarding}><Icon name="sliders" size={20} />Run setup again<Icon name="chevron-right" size={16} /></button>
-            <button className="quiet-row" onClick={() => void store.exportBackup()}><Icon name="download" size={20} />Download backup<Icon name="chevron-right" size={16} /></button>
-            <button className="quiet-row quiet-danger" onClick={() => void store.signOut()}><Icon name="logout" size={20} />{store.isGuest ? 'Exit guest view' : 'Sign out'}</button>
-          </div>
-        </section>
       </div>
 
       <button className="fab" aria-label="Add item" onClick={addNew}><Icon name="plus" size={26} /></button>
@@ -105,7 +88,7 @@ export default function Plan({ store }: { store: Store }) {
 }
 
 /** Parts of the app you use. Off hides them everywhere; their items and history are kept for when you turn them back on. */
-function TrackCard({ store }: { store: Store }) {
+export function TrackCard({ store }: { store: Store }) {
   return (
     <section className="section">
       <div className="section-head">
@@ -130,7 +113,7 @@ function TrackCard({ store }: { store: Store }) {
 }
 
 /** Daily water, calorie and protein goals in one card; each field saves when you leave it. */
-function GoalsCard({ store }: { store: Store }) {
+export function GoalsCard({ store }: { store: Store }) {
   const [water, setWater] = useState(String(store.waterGoal))
   const litres = Number(water.replace(',', '.'))
   const waterOk = litres >= 0.5 && litres <= 8
@@ -216,7 +199,7 @@ function GoalsCard({ store }: { store: Store }) {
 }
 
 /** Turn push notifications on or off for this device; lives at the bottom of the Reminders section. */
-function ReminderDevice({ store, empty }: { store: Store; empty: boolean }) {
+export function ReminderDevice({ store, empty }: { store: Store; empty: boolean }) {
   const [status, setStatus] = useState<PushStatus | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

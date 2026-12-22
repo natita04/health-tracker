@@ -8,7 +8,8 @@ import Login from './screens/Login'
 import Landing from './screens/Landing'
 import Today from './screens/Today'
 import WeightScreen from './screens/Weight'
-import Plan from './screens/Plan'
+import Settings, { type MenuPage } from './screens/Settings'
+import { MenuContext } from './menu'
 import Food from './screens/Food'
 import Thanks from './screens/Thanks'
 import Onboarding from './screens/Onboarding'
@@ -17,13 +18,12 @@ import { Celebrations } from './celebrate'
 import Loading from './Loading'
 import type { Area } from './types'
 
-type Tab = 'today' | 'food' | 'weight' | 'thanks' | 'plan'
+type Tab = 'today' | 'food' | 'weight' | 'thanks'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Habits', icon: 'check-circle' },
   { id: 'food', label: 'Food', icon: 'apple' },
   { id: 'weight', label: 'Weight', icon: 'scale' },
-  { id: 'thanks', label: 'Thoughts', icon: 'heart' },
-  { id: 'plan', label: 'Settings', icon: 'sliders' },
+  { id: 'thanks', label: 'Soul', icon: 'heart' },
 ]
 /** Tabs that belong to a part of the app you can turn off. */
 const TAB_AREA: Partial<Record<Tab, Area>> = { food: 'FOOD', weight: 'WEIGHT', thanks: 'THANKS' }
@@ -95,6 +95,31 @@ function Guest({ onExit }: { onExit: () => void }) {
 function Shell({ store }: { store: Store }) {
   const [tab, setTab] = useState<Tab>('today')
   const [date, setDate] = useState(todayIso())
+  // The menu (settings) is a stack of pages on top of the tabs. Each step is a history entry, so the phone's back button walks it.
+  const [menu, setMenu] = useState<MenuPage | null>(null)
+  const depth = useRef(0)
+  useEffect(() => {
+    if (history.state?.menu) history.replaceState(null, '') // a reload starts on the tabs
+    const on = (e: PopStateEvent) => {
+      setMenu((e.state?.menu as MenuPage | undefined) ?? null)
+      depth.current = (e.state?.depth as number | undefined) ?? 0
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('popstate', on)
+    return () => window.removeEventListener('popstate', on)
+  }, [])
+  const goMenu = (p: MenuPage) => {
+    depth.current += 1
+    history.pushState({ menu: p, depth: depth.current }, '')
+    setMenu(p)
+    window.scrollTo(0, 0)
+  }
+  const backMenu = () => {
+    if (depth.current > 0) { depth.current -= 1; history.back() } else setMenu(null)
+  }
+  const closeMenu = () => {
+    if (depth.current > 0) { const n = depth.current; depth.current = 0; history.go(-n) } else setMenu(null)
+  }
   const tabs = TABS.filter((t) => { const a = TAB_AREA[t.id]; return !a || isOn(store, a) })
   // A tab you just turned off falls back to Habits.
   const shown = tabs.some((t) => t.id === tab) ? tab : 'today'
@@ -107,7 +132,7 @@ function Shell({ store }: { store: Store }) {
   }, [])
 
   return (
-    <>
+    <MenuContext.Provider value={() => goMenu('hub')}>
       <main className="page">
         {store.isGuest && (
           <div className="guest-bar row" role="status">
@@ -124,14 +149,15 @@ function Shell({ store }: { store: Store }) {
         {store.loading && store.tasks.length === 0 ? (
           <Loading />
         ) : store.needsOnboarding ? (
-          <Onboarding store={store} onDone={() => setTab('today')} />
+          <Onboarding store={store} onDone={() => { setTab('today'); setMenu(null) }} />
+        ) : menu ? (
+          <Settings store={store} page={menu} go={goMenu} back={backMenu} />
         ) : (
           <>
-            {shown === 'today' && <Today store={store} date={date} setDate={setDate} onSettings={() => setTab('plan')} />}
+            {shown === 'today' && <Today store={store} date={date} setDate={setDate} onSettings={() => goMenu('habits')} />}
             {shown === 'food' && <Food store={store} date={date} setDate={setDate} />}
             {shown === 'weight' && <WeightScreen store={store} date={date} setDate={setDate} />}
             {shown === 'thanks' && <Thanks store={store} date={date} setDate={setDate} />}
-            {shown === 'plan' && <Plan store={store} />}
           </>
         )}
       </main>
@@ -140,10 +166,12 @@ function Shell({ store }: { store: Store }) {
           <button
             key={t.id}
             aria-label={t.label}
-            aria-current={shown === t.id ? 'page' : undefined}
+            aria-current={!menu && shown === t.id ? 'page' : undefined}
             onClick={() => {
               // Tapping the tab you're on jumps back to today; Food and Weight never show a future day.
-              if (t.id === shown || date > todayIso()) setDate(todayIso())
+              if (menu) closeMenu()
+              else if (t.id === shown || date > todayIso()) setDate(todayIso())
+              if (menu && date > todayIso()) setDate(todayIso())
               setTab(t.id)
             }}
           >
@@ -152,6 +180,6 @@ function Shell({ store }: { store: Store }) {
         ))}
       </nav>}
       <Celebrations />
-    </>
+    </MenuContext.Provider>
   )
 }

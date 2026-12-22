@@ -3,6 +3,7 @@ import { addDays, fmt, fromIso, todayIso } from '../dates'
 import { Icon } from '../icons'
 import { Logo } from '../Logo'
 import { dayStat, startDate } from '../stats'
+import { useOpenMenu } from '../menu'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const short = (d: string) => fmt(d, { day: 'numeric', month: 'short' })
@@ -12,6 +13,7 @@ export default function DayHeader({ store, title, date, setDate, allowFuture }: 
   store: Store; title: string; date: string; setDate: (d: string) => void; allowFuture?: boolean
 }) {
   const today = todayIso()
+  const openMenu = useOpenMenu()
   const start = startDate(store)
   const weekStart = addDays(date, -fromIso(date).getDay())
   const thisWeek = addDays(today, -fromIso(today).getDay())
@@ -19,7 +21,10 @@ export default function DayHeader({ store, title, date, setDate, allowFuture }: 
   const nextDisabled = !allowFuture && weekStart >= thisWeek
   return (
     <header className="app-head">
-      <Logo label={title} />
+      <div className="head-row">
+        <Logo label={title} />
+        <button className="circle-btn muted-bg menu-btn" aria-label="Open menu" onClick={openMenu}><Icon name="menu" /></button>
+      </div>
       <section className="card week-card" aria-label="Week">
         <div className="card-head month-head">
           <button className="circle-btn muted-bg" aria-label="Previous week" onClick={() => setDate(addDays(date, -7))}><Icon name="chevron-left" /></button>

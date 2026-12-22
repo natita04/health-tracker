@@ -132,3 +132,17 @@ begin
          using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
   end loop;
 end $$;
+
+
+-- Soul: one mood a day (1 = rough ... 5 = great), and the weekdays you work out (days_mask bits, Monday = 1).
+create table if not exists public.moods (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date    date not null,
+  score   int  not null check (score between 1 and 5),
+  primary key (user_id, date)
+);
+alter table public.moods enable row level security;
+drop policy if exists "own rows" on public.moods;
+create policy "own rows" on public.moods for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+alter table public.user_settings add column if not exists workout_days int check (workout_days between 0 and 127);

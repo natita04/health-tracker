@@ -37,6 +37,14 @@ const PATHS = {
   home: <><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></>,
   book: <><path d="M12 6.5C10.3 5.2 7.9 4.7 5 5v13c2.9-.3 5.3.2 7 1.5 1.7-1.3 4.1-1.8 7-1.5V5c-2.9-.3-5.3.2-7 1.5z" /><path d="M12 6.5v13" /></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  layers: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
+  'mood-1': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M8.5 16.5c1-1.4 2.2-2 3.5-2s2.5.6 3.5 2" /></>,
+  'mood-2': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M9 15.5c1-.6 2-.9 3-.9s2 .3 3 .9" /></>,
+  'mood-3': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M9 15h6" /></>,
+  'mood-4': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M8.5 14c1 1.3 2.2 1.9 3.5 1.9s2.5-.6 3.5-1.9" /></>,
+  'mood-5': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M8 13.5c.5 2.6 2.2 4 4 4s3.5-1.4 4-4z" /></>,
 } as const
 
 export type IconName = keyof typeof PATHS

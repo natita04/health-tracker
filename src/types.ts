@@ -33,7 +33,7 @@ export const AREAS: { id: Area; label: string }[] = [
   { id: 'WORKOUT', label: 'Workout' },
   { id: 'WALK', label: 'Steps' },
   { id: 'WEIGHT', label: 'Weight' },
-  { id: 'THANKS', label: 'Thoughts' },
+  { id: 'THANKS', label: 'Soul' },
 ]
 /** The area a category belongs to; reminders and Lifestyle are always on. */
 export const areaOf = (c: Category): Area | null => (c === 'WEIGH' ? 'WEIGHT' : c === 'CHORE' || c === 'LIFESTYLE' ? null : c)
@@ -146,6 +146,9 @@ export interface FoodIdea extends FoodInput {
   /** true when it's one of your saved meals */
   mine: boolean
 }
+
+/** How the day felt, 1 (rough) to 5 (great). */
+export const MOOD_LABELS = ['Rough', 'Low', 'Okay', 'Good', 'Great'] as const
 
 export type PartOfDay = 'morning' | 'afternoon' | 'evening'
 

@@ -58,6 +58,12 @@ function demoData(tasks: Task[]) {
   for (let i = 60; i >= 1; i -= 3) {
     weights.push({ date: addDays(today, -i), kg: Math.round((66.2 - (60 - i) * 0.045 + (pseudo(i) - 0.5) * 0.5) * 10) / 10 })
   }
+  // Two months of moods: a gentle upward drift with ordinary ups and downs, a few days not logged.
+  const moods: Record<string, number> = {}
+  for (let i = 0; i <= 70; i++) {
+    if (i > 0 && pseudo(i * 5) < 0.12) continue
+    moods[addDays(today, -i)] = Math.max(1, Math.min(5, Math.round(3.2 + (70 - i) * 0.012 + (pseudo(i * 3) - 0.5) * 2.4)))
+  }
   const t = (date: string, text: string, n: number): Thought => ({ id: `demo-${date}-${n}`, date, text, created_at: `${date}T20:0${n}:00Z` })
   const thoughts: Record<string, Thought[]> = {
     [today]: [t(today, 'A slow coffee in the sun', 1), t(today, 'A long call with an old friend', 2)],
@@ -85,7 +91,7 @@ function demoData(tasks: Task[]) {
   const savedFoods: SavedFood[] = meals.map((m) => ({
     id: `demo-saved-${m.n}`, name: m.name, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, last_used: `${today}T0${9 - m.n}:00:00Z`,
   }))
-  return { done, weights, thoughts, food, savedFoods }
+  return { done, weights, thoughts, moods, food, savedFoods }
 }
 
 export function useDemoStore(onExit: () => void): Store {
@@ -94,6 +100,8 @@ export function useDemoStore(onExit: () => void): Store {
   const [done, setDone] = useState(initial.done)
   const [weights, setWeights] = useState(initial.weights)
   const [thoughts, setThoughts] = useState(initial.thoughts)
+  const [moods, setMoods] = useState(initial.moods)
+  const [workoutDays, setWorkoutDays] = useState<number | null>(null)
   const [goal, setGoalState] = useState<number | null>(60)
   const [food, setFood] = useState(initial.food)
   const [savedFoods, setSavedFoods] = useState(initial.savedFoods)
@@ -101,7 +109,9 @@ export function useDemoStore(onExit: () => void): Store {
   const [hidden, setHidden] = useState<Area[]>([])
   const [waterGoal, setWaterGoal] = useState(WATER_PORTIONS * WATER_PORTION_L)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
-  const visible = tasks.filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
+  const visible = tasks
+    .filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
+    .map((t) => (t.category === 'WORKOUT' && workoutDays != null && !t.every_days ? { ...t, days_mask: t.days_mask & workoutDays } : t))
 
   const setIds = (date: string, ids: string[], on: boolean) =>
     setDone((p) => {
@@ -113,7 +123,7 @@ export function useDemoStore(onExit: () => void): Store {
   return {
     userId: 'guest', isGuest: true,
     signOut: async () => onExit(),
-    tasks: visible, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady: true, goal, food, savedFoods, foodReady: true, foodGoals,
+    tasks: visible, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady: true, moods, moodsReady: true, workoutDays, goal, food, savedFoods, foodReady: true, foodGoals,
     hidden, waterGoal, needsOnboarding,
     setHidden: async (a, off) => setHidden((p) => (off ? [...new Set([...p, a])] : p.filter((x) => x !== a))),
     setWaterGoal: async (l) => setWaterGoal(l),
@@ -136,6 +146,8 @@ export function useDemoStore(onExit: () => void): Store {
     addThought: async (date, text) =>
       setThoughts((p) => ({ ...p, [date]: [...(p[date] ?? []), { id: `g-${Date.now()}`, date, text, created_at: new Date().toISOString() }] })),
     removeThought: async (date, id) => setThoughts((p) => ({ ...p, [date]: (p[date] ?? []).filter((t) => t.id !== id) })),
+    setMood: async (date, score) => setMoods((p) => { const n = { ...p }; if (score == null) delete n[date]; else n[date] = score; return n }),
+    setWorkoutDays: async (mask) => setWorkoutDays(mask),
     setGoal: async (kg) => setGoalState(kg),
     saveWeight: async (date, kg) =>
       setWeights((p) => [...p.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date))),

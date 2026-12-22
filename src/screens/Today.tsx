@@ -1,21 +1,36 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { tasksFor, type Store } from '../store'
 import { formatTime, todayIso } from '../dates'
-import { Badge, CAT_STYLE, Icon } from '../icons'
+import { Badge, CAT_STYLE, Icon, type IconName, type Tone } from '../icons'
 import DayHeader from './DayHeader'
 import { celebrateDone, celebrateEvening, celebrateMorning, celebrateWater, useRise } from '../celebrate'
-import { PARTS, partOf, WATER_MAX, WATER_PORTION_L, type Category, type Task } from '../types'
+import { catInfo, PARTS, partOf, WATER_MAX, WATER_PORTION_L, type Category, type Task } from '../types'
 
 // Sections in page order (after the tiles). Steps and water are tiles of their own.
 const SECTIONS: { cat: Category; title: string }[] = [
   { cat: 'MEDS', title: 'Meds & supplements' },
   { cat: 'BEAUTY', title: 'Beauty' },
   { cat: 'LIFESTYLE', title: 'Lifestyle' },
+  { cat: 'WEIGH', title: 'Weigh-in' },
+]
+
+type View = 'time' | 'category'
+const VIEW_KEY = 'tend.homeView'
+const readView = (): View => { try { return localStorage.getItem(VIEW_KEY) === 'category' ? 'category' : 'time' } catch { return 'time' } }
+
+// The same items grouped by when they happen. Each part gets its own color so the day reads like a path.
+const PART_STYLE: { id: string; label: string; tone: Tone; icon: IconName }[] = [
+  { id: 'morning', label: 'Morning', tone: 'butter', icon: 'sunrise' },
+  { id: 'afternoon', label: 'Afternoon', tone: 'peach', icon: 'sun' },
+  { id: 'evening', label: 'Evening', tone: 'lilac', icon: 'moon' },
+  { id: 'any', label: 'Any time', tone: 'sand', icon: 'check-circle' },
 ]
 
 export default function Today({ store, date, setDate, onSettings }: {
   store: Store; date: string; setDate: (d: string) => void; onSettings: () => void
 }) {
+  const [view, setViewState] = useState<View>(readView)
+  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
   const list = tasksFor(store.tasks, date)
   const done = store.done[date] ?? new Set<string>()
 
@@ -25,6 +40,10 @@ export default function Today({ store, date, setDate, onSettings }: {
   const workoutRows = mainWorkout ? [mainWorkout, ...workouts.filter((t) => t !== mainWorkout)] : []
   const walks = list.filter((t) => t.category === 'WALK')
   const waters = list.filter((t) => t.category === 'WATER')
+  // A rest day: you have workouts in your plan, just not on this day.
+  const restDay = workouts.length === 0 && store.tasks.some((t) => t.category === 'WORKOUT')
+  // Water, steps and workout are tiles on top; everything else is grouped below.
+  const rest = list.filter((t) => !['WATER', 'WALK', 'WORKOUT'].includes(t.category))
 
   // Everything on today's plan ticked: a perfect day.
   const allDone = list.length > 0 && list.every((t) => done.has(t.id))
@@ -56,21 +75,39 @@ export default function Today({ store, date, setDate, onSettings }: {
             </div>
           </section>
         )}
-        {(walks.length > 0 || waters.length > 0 || workoutRows.length > 0) && (
+        {(walks.length > 0 || waters.length > 0 || workoutRows.length > 0 || restDay) && (
           <div className="stack-tiles">
-            {walks.map((t) => (
-              <WalkTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
-            ))}
             {waters.map((t) => (
               <WaterTile key={t.id} task={t} date={date} done={done} goal={store.waterGoal} onSet={(n) => store.setWater(date, t, n)} />
+            ))}
+            {walks.map((t) => (
+              <WalkTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
             ))}
             {workoutRows.map((t) => (
               <WorkoutTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
             ))}
+            {restDay && <RestTile />}
           </div>
         )}
 
-        {SECTIONS.map(({ cat, title }) => {
+        {rest.length > 0 && (
+          <div className="segmented segmented-2 view-toggle" role="group" aria-label="Group by">
+            <button aria-pressed={view === 'time'} onClick={() => setView('time')}><Icon name="clock" size={16} />Time</button>
+            <button aria-pressed={view === 'category'} onClick={() => setView('category')}><Icon name="layers" size={16} />Category</button>
+          </div>
+        )}
+
+        {view === 'time' && PART_STYLE.map(({ id, label, tone, icon }) => {
+          const items = rest.filter((t) => (partOf(t) ?? 'any') === id)
+          if (!items.length) return null
+          return (
+            <Section key={id} tone={tone} icon={icon} title={label} counter={`${items.filter((t) => done.has(t.id)).length}/${items.length}`}>
+              {items.map((t) => <TaskRow key={t.id} task={t} done={done.has(t.id)} showCat onToggle={() => store.toggle(date, t, !done.has(t.id))} />)}
+            </Section>
+          )
+        })}
+
+        {view === 'category' && SECTIONS.map(({ cat, title }) => {
           const items = list.filter((t) => t.category === cat)
           if (!items.length) return null
           const { tone, icon } = CAT_STYLE[cat]
@@ -123,8 +160,9 @@ function Rows({ items, done, onToggle }: { items: Task[]; done: Set<string>; onT
   )
 }
 
-function TaskRow({ task, done, onToggle }: { task: Task; done: boolean; onToggle: () => void }) {
+function TaskRow({ task, done, onToggle, showCat }: { task: Task; done: boolean; onToggle: () => void; showCat?: boolean }) {
   const note = task.details.trim()
+  const cat = CAT_STYLE[task.category]
   return (
     <button className={`task-row ${done ? 'is-done' : ''}`} aria-pressed={done} onClick={onToggle}>
       <span className={`check ${done ? 'on' : ''}`} aria-hidden="true">{done && <Icon name="tick" size={16} strokeWidth={3} />}</span>
@@ -135,6 +173,7 @@ function TaskRow({ task, done, onToggle }: { task: Task; done: boolean; onToggle
         </span>
         {note && <span className="task-note">{note}</span>}
       </span>
+      {showCat && <span className={`row-cat tone-${cat.tone}`} aria-label={catInfo(task.category).label} role="img"><Icon name={cat.icon} size={16} /></span>}
     </button>
   )
 }
@@ -200,6 +239,19 @@ function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onTo
       <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
         {done && <Icon name="tick" size={18} strokeWidth={3} />}
       </button>
+    </section>
+  )
+}
+
+/** No workout today: a calm tile instead of nothing, so the day reads as planned rest. */
+function RestTile() {
+  return (
+    <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile wide-tile rest-tile`}>
+      <Badge name="moon" />
+      <div className="tile-main">
+        <h3>Rest day</h3>
+        <p className="tile-amount">No workout planned. Recover well.</p>
+      </div>
     </section>
   )
 }
