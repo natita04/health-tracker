@@ -3,6 +3,7 @@ import { isOn, type Store } from '../store'
 import { Icon, type IconName } from '../icons'
 import { ALL_DAYS, isReminder } from '../types'
 import { readHomeView, saveHomeView, type HomeView } from '../prefs'
+import { useSpotify } from '../workouts/spotify'
 import Plan, { GoalsCard, LETTER, ReminderDevice, TrackCard, WEEK } from './Plan'
 
 export type MenuPage = 'hub' | 'track' | 'habits' | 'home' | 'goals' | 'walking' | 'workouts' | 'notifications'
@@ -74,7 +75,7 @@ export default function Settings({ store, page, go, back }: { store: Store; page
           <DaysCard store={store} kind="WALK" />
         </div>
       )}
-      {page === 'workouts' && <div className="settings stack-section fade"><DaysCard store={store} kind="WORKOUT" /></div>}
+      {page === 'workouts' && <div className="settings stack-section fade"><DaysCard store={store} kind="WORKOUT" /><SpotifyCard guest={store.isGuest} /></div>}
       {page === 'notifications' && (
         <div className="fade stack-section">
           <div className="settings">
@@ -134,6 +135,24 @@ function HomeLayout() {
 }
 
 /** Pick the weekdays walking or workouts happen on. On the other days they simply don't show on Habits. */
+function SpotifyCard({ guest }: { guest: boolean }) {
+  const spotify = useSpotify(false)
+  return (
+    <section className="section">
+      <div className="wk-row">
+        <span className="wk-main static">
+          <span className="wk-name">Spotify</span>
+          <span className="wk-meta">{spotify.connected ? 'Connected. Controls show while you train.' : 'Control your music from the workout player.'}</span>
+        </span>
+        {spotify.connected
+          ? <button className="btn btn-muted" onClick={spotify.disconnect}>Disconnect</button>
+          : <button className="btn btn-ink" onClick={spotify.connect} disabled={guest}><Icon name="music" size={18} />Connect</button>}
+      </div>
+      {spotify.error && !spotify.connected && <p className="empty-line">{spotify.error}</p>}
+    </section>
+  )
+}
+
 function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
   const mask = store.activityDays[kind] ?? ALL_DAYS
   const toggle = (bit: number) => void store.setActivityDays(kind, mask ^ (1 << bit))
