@@ -84,7 +84,7 @@ function Section({ kind, cfg, onChange, library }: {
 }
 
 /** Create or edit a workout. */
-export default function WorkoutEditor({ workout, library, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete, onExport }: {
+export default function WorkoutEditor({ workout, library, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete }: {
   workout: Workout | null
   library: string[]
   onClose: () => void
@@ -94,7 +94,6 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
   onMove?: (dir: -1 | 1) => void
   onDuplicate?: () => void
   onDelete?: () => void
-  onExport?: () => void
 }) {
   const [name, setName] = useState(workout?.name ?? '')
   const [plan, setPlan] = useState<WorkoutPlan>(() => (workout ? clonePlan(workout.plan) : newPlan()))
@@ -121,7 +120,6 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
               {onPin && <button className="chip" onClick={onPin}><Icon name="pin" size={16} />{workout.pinned ? 'Unpin' : 'Pin to top'}</button>}
               {onMove && <><button className="chip" onClick={() => onMove(-1)}><Icon name="chevron-up" size={16} />Move up</button><button className="chip" onClick={() => onMove(1)}><Icon name="chevron-down" size={16} />Move down</button></>}
               {onDuplicate && <button className="chip" onClick={onDuplicate}><Icon name="copy" size={16} />Duplicate</button>}
-              {onExport && <button className="chip" onClick={onExport}><Icon name="download" size={16} />Export</button>}
               {onDelete && (sure
                 ? <button className="chip on" onClick={onDelete}><Icon name="trash" size={16} />Really delete?</button>
                 : <button className="chip" onClick={() => setSure(true)}><Icon name="trash" size={16} />Delete</button>)}

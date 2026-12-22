@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Store } from '../store'
 import { Icon } from '../icons'
 import { Logo } from '../Logo'
@@ -13,13 +13,6 @@ import type { Workout, WorkoutPlan } from '../workouts/types'
 const minutes = (plan: WorkoutPlan) => Math.max(1, Math.round(totalSeconds(buildTimeline(plan)) / 60))
 const countEx = (plan: WorkoutPlan) => plan.main.exercises.length
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: name })
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 /** Your workouts: manage them, and run them. */
 export default function Workouts({ store }: { store: Store }) {
   const openMenu = useOpenMenu()
@@ -27,8 +20,6 @@ export default function Workouts({ store }: { store: Store }) {
   const spotify = useSpotify(true)
   const [editing, setEditing] = useState<Workout | 'new' | null>(null)
   const [running, setRunning] = useState<{ workout: Workout | null; name: string; plan: WorkoutPlan } | null>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const file = useRef<HTMLInputElement>(null)
 
   const pinned = w.items.filter((x) => x.pinned)
   const rest = w.items.filter((x) => !x.pinned)
@@ -43,12 +34,6 @@ export default function Workouts({ store }: { store: Store }) {
       <button className="round-btn round-ink" onClick={() => start(x)} aria-label={`Start ${x.name}`}><Icon name="play" size={18} /></button>
     </li>
   )
-
-  const onFile = async (f: File | undefined) => {
-    if (!f) return
-    setNote(await w.importJson(await f.text()))
-    if (file.current) file.current.value = ''
-  }
 
   return (
     <>
@@ -73,7 +58,7 @@ export default function Workouts({ store }: { store: Store }) {
           {w.items.length === 0 && (
             <section className="section tone-plain">
               <div className="section-head"><h2>No workouts yet</h2></div>
-              <p className="label pad">Build one with the + button, or import a file from the workout timer.</p>
+              <p className="label pad">Build one with the + button.</p>
             </section>
           )}
           {pinned.length > 0 && (
@@ -107,15 +92,6 @@ export default function Workouts({ store }: { store: Store }) {
         </section>
       )}
 
-      {w.ready && (
-        <div className="row wrap wk-tools">
-          <button className="chip" onClick={() => file.current?.click()}><Icon name="upload" size={16} />Import file</button>
-          {w.items.length > 0 && <button className="chip" onClick={() => download('workouts.json', w.exportJson())}><Icon name="download" size={16} />Export all</button>}
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
-        </div>
-      )}
-      {note && <div className="banner row" role="status"><span className="grow">{note}</span><button onClick={() => setNote(null)}>Dismiss</button></div>}
-
       {w.ready && <button className="fab" aria-label="New workout" onClick={() => setEditing('new')}><Icon name="plus" size={26} /></button>}
 
       {editing && (
@@ -131,7 +107,6 @@ export default function Workouts({ store }: { store: Store }) {
             onMove: (d: -1 | 1) => void w.move(editing.id, d).then(() => setEditing(null)),
             onDuplicate: () => void w.duplicate(editing.id).then(() => setEditing(null)),
             onDelete: () => void w.remove(editing.id).then(() => setEditing(null)),
-            onExport: () => download(`${editing.name}.json`, w.exportJson([editing.id])),
           })}
         />
       )}
