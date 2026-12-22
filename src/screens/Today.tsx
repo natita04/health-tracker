@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { readHomeView } from '../prefs'
 import { tasksFor, type Store } from '../store'
 import { formatTime, todayIso } from '../dates'
 import { Badge, CAT_STYLE, Icon, type IconName, type Tone } from '../icons'
@@ -14,9 +15,6 @@ const SECTIONS: { cat: Category; title: string }[] = [
   { cat: 'WEIGH', title: 'Weigh-in' },
 ]
 
-type View = 'time' | 'category'
-const VIEW_KEY = 'tend.homeView'
-const readView = (): View => { try { return localStorage.getItem(VIEW_KEY) === 'category' ? 'category' : 'time' } catch { return 'time' } }
 
 // The same items grouped by when they happen. Each part gets its own color so the day reads like a path.
 const PART_STYLE: { id: string; label: string; tone: Tone; icon: IconName }[] = [
@@ -29,8 +27,8 @@ const PART_STYLE: { id: string; label: string; tone: Tone; icon: IconName }[] = 
 export default function Today({ store, date, setDate, onSettings }: {
   store: Store; date: string; setDate: (d: string) => void; onSettings: () => void
 }) {
-  const [view, setViewState] = useState<View>(readView)
-  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
+  // Grouping is a setting (Settings > Home layout), read when Habits opens.
+  const [view] = useState(readHomeView)
   const list = tasksFor(store.tasks, date)
   const done = store.done[date] ?? new Set<string>()
 
@@ -40,8 +38,6 @@ export default function Today({ store, date, setDate, onSettings }: {
   const workoutRows = mainWorkout ? [mainWorkout, ...workouts.filter((t) => t !== mainWorkout)] : []
   const walks = list.filter((t) => t.category === 'WALK')
   const waters = list.filter((t) => t.category === 'WATER')
-  // A rest day: you have workouts in your plan, just not on this day.
-  const restDay = workouts.length === 0 && store.tasks.some((t) => t.category === 'WORKOUT')
   // Water, steps and workout are tiles on top; everything else is grouped below.
   const rest = list.filter((t) => !['WATER', 'WALK', 'WORKOUT'].includes(t.category))
 
@@ -75,7 +71,7 @@ export default function Today({ store, date, setDate, onSettings }: {
             </div>
           </section>
         )}
-        {(walks.length > 0 || waters.length > 0 || workoutRows.length > 0 || restDay) && (
+        {(walks.length > 0 || waters.length > 0 || workoutRows.length > 0 ) && (
           <div className="stack-tiles">
             {waters.map((t) => (
               <WaterTile key={t.id} task={t} date={date} done={done} goal={store.waterGoal} onSet={(n) => store.setWater(date, t, n)} />
@@ -86,14 +82,6 @@ export default function Today({ store, date, setDate, onSettings }: {
             {workoutRows.map((t) => (
               <WorkoutTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
             ))}
-            {restDay && <RestTile />}
-          </div>
-        )}
-
-        {rest.length > 0 && (
-          <div className="segmented segmented-2 view-toggle" role="group" aria-label="Group by">
-            <button aria-pressed={view === 'time'} onClick={() => setView('time')}><Icon name="clock" size={16} />Time</button>
-            <button aria-pressed={view === 'category'} onClick={() => setView('category')}><Icon name="layers" size={16} />Category</button>
           </div>
         )}
 
@@ -243,15 +231,3 @@ function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onTo
   )
 }
 
-/** No workout today: a calm tile instead of nothing, so the day reads as planned rest. */
-function RestTile() {
-  return (
-    <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile wide-tile rest-tile`}>
-      <Badge name="moon" />
-      <div className="tile-main">
-        <h3>Rest day</h3>
-        <p className="tile-amount">No workout planned. Recover well.</p>
-      </div>
-    </section>
-  )
-}

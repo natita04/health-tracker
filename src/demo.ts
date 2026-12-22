@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NO_FILTER, withActivityDays, type ActivityDays } from './prefs'
 import { newSince, UPGRADES } from './defaults'
 import { addDays, todayIso } from './dates'
 import { tasksFor, type Store, type Thought } from './store'
@@ -101,7 +102,7 @@ export function useDemoStore(onExit: () => void): Store {
   const [weights, setWeights] = useState(initial.weights)
   const [thoughts, setThoughts] = useState(initial.thoughts)
   const [moods, setMoods] = useState(initial.moods)
-  const [workoutDays, setWorkoutDays] = useState<number | null>(null)
+  const [activityDays, setActivityDaysState] = useState<ActivityDays>(NO_FILTER)
   const [goal, setGoalState] = useState<number | null>(60)
   const [food, setFood] = useState(initial.food)
   const [savedFoods, setSavedFoods] = useState(initial.savedFoods)
@@ -111,7 +112,7 @@ export function useDemoStore(onExit: () => void): Store {
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
   const visible = tasks
     .filter((t) => { const a = areaOf(t.category); return !t.archived && !(a && hidden.includes(a)) })
-    .map((t) => (t.category === 'WORKOUT' && workoutDays != null && !t.every_days ? { ...t, days_mask: t.days_mask & workoutDays } : t))
+    .map((t) => withActivityDays(t, activityDays))
 
   const setIds = (date: string, ids: string[], on: boolean) =>
     setDone((p) => {
@@ -123,7 +124,7 @@ export function useDemoStore(onExit: () => void): Store {
   return {
     userId: 'guest', isGuest: true,
     signOut: async () => onExit(),
-    tasks: visible, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady: true, moods, moodsReady: true, workoutDays, goal, food, savedFoods, foodReady: true, foodGoals,
+    tasks: visible, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady: true, moods, moodsReady: true, activityDays, goal, food, savedFoods, foodReady: true, foodGoals,
     hidden, waterGoal, needsOnboarding,
     setHidden: async (a, off) => setHidden((p) => (off ? [...new Set([...p, a])] : p.filter((x) => x !== a))),
     setWaterGoal: async (l) => setWaterGoal(l),
@@ -147,7 +148,7 @@ export function useDemoStore(onExit: () => void): Store {
       setThoughts((p) => ({ ...p, [date]: [...(p[date] ?? []), { id: `g-${Date.now()}`, date, text, created_at: new Date().toISOString() }] })),
     removeThought: async (date, id) => setThoughts((p) => ({ ...p, [date]: (p[date] ?? []).filter((t) => t.id !== id) })),
     setMood: async (date, score) => setMoods((p) => { const n = { ...p }; if (score == null) delete n[date]; else n[date] = score; return n }),
-    setWorkoutDays: async (mask) => setWorkoutDays(mask),
+    setActivityDays: async (kind, mask) => setActivityDaysState((p) => ({ ...p, [kind]: mask })),
     setGoal: async (kg) => setGoalState(kg),
     saveWeight: async (date, kg) =>
       setWeights((p) => [...p.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date))),

@@ -146,3 +146,4 @@ drop policy if exists "own rows" on public.moods;
 create policy "own rows" on public.moods for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 alter table public.user_settings add column if not exists workout_days int check (workout_days between 0 and 127);
+alter table public.user_settings add column if not exists walk_days int check (walk_days between 0 and 127);
