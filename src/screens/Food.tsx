@@ -164,9 +164,8 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
               </span>
               <button className="food-body food-edit" onClick={() => setEditing(f)} aria-label={`Edit ${f.name}`}>
                 <span className="food-name" dir="auto">{f.name}</span>
-                <span className="food-meta">Protein {g1(f.protein)} · Carbs {g1(f.carbs)} · Fat {g1(f.fat)} g</span>
+                <span className="food-meta">{Math.round(f.kcal)} kcal · Protein {g1(f.protein)} · Carbs {g1(f.carbs)} · Fat {g1(f.fat)} g</span>
               </button>
-              <span className="food-kcal">{Math.round(f.kcal)}<small> kcal</small></span>
             </div>
           ))
         )}
