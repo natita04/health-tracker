@@ -1,47 +1,54 @@
-/* "Pastel tiles" design: tokens from the redesign handoff. Components use tokens only, no raw colors. */
+/* "Soft editorial" design: cream paper, deep green ink, serif numerals, pastel tiles with one big corner.
+   Components use tokens only, no raw colors.
+   Corner rule: a big corner of radius R needs padding of at least 0.5 * R on both sides that meet at it
+   (--r-corner 32px with the 16px tile padding keeps every corner point inside the curve). */
 :root {
   /* Surfaces */
-  --bg: #EDF0EE;
+  --bg: #F5EFE6;
   --surface: #FFFFFF;
-  --surface-muted: #EEF1EF;
-  --ink: #17181A;
-  --ink-muted: #565D5A;
-  --on-ink: #FFFFFF;
-  --on-ink-muted: #C4C9C6;
-  --on-ink-soft: #DADDDB;
-  --on-ink-track: rgba(255, 255, 255, 0.18);
-  --scrim: rgba(23, 24, 26, 0.45);
+  --surface-muted: #EFE8DB;
+  --ink: #26332B;
+  --ink-2: #33443A;
+  --ink-muted: #6B6759;
+  --on-ink: #F5EFE6;
+  --on-ink-muted: #B7C3BA;
+  --on-ink-soft: #D3DCD5;
+  --on-ink-track: rgba(245, 239, 230, 0.18);
+  --scrim: rgba(38, 51, 43, 0.45);
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
 
   /* Category tiles (tile / row / text / accent) */
-  --sky-tile: #D6E6F1;    --sky-row: #EEF5FA;    --sky-text: #34424C;    --sky-accent: #8EBFE0;   --sky-strong: #2B6A99;
-  --sage-tile: #CDE3D7;   --sage-row: #EDF6F1;   --sage-text: #2E4238;   --sage-accent: #8FC4A9;  --sage-strong: #2F6B4F;
-  --lilac-tile: #E2D9F2;  --lilac-row: #F6F2FC;  --lilac-text: #463F55;  --lilac-accent: #B9A3E3; --lilac-strong: #5A3D96;
-  --peach-tile: #F6DAC8;  --peach-row: #FCF1EA;  --peach-text: #5A4033;  --peach-accent: #F0B08C;
-  --butter-tile: #F5E6B8; --butter-row: #FBF4DE; --butter-text: #4D4122; --butter-accent: #F2D27A;
-  --rose-tile: #F4D3DF;   --rose-row: #FBEFF3;   --rose-text: #5A3342;   --rose-accent: #E89AB6;
-  --sand-tile: #E8E0D3;   --sand-row: #F7F3ED;   --sand-text: #4A4334;   --sand-accent: #CDBEA2;
-  /* Icon color per category: strong enough (3:1+) on the white icon circle. */
-  --sage-icon: #1F8A5B; --sky-icon: #2A6FC9; --rose-icon: #C8457A; --sand-icon: #8A6D3B;
-  --lilac-icon: #6E4FC8; --peach-icon: #C9531C; --butter-icon: #9C6B00;
+  --sky-tile: #D9E5F0;    --sky-row: #EEF3F8;    --sky-text: #34506B;    --sky-accent: #8DB3D6;   --sky-strong: #2F5F8F;
+  --sage-tile: #DDE8D3;   --sage-row: #EFF4E9;   --sage-text: #3F5139;   --sage-accent: #9DBB8F;  --sage-strong: #3F6B3A;
+  --lilac-tile: #E4DDF0;  --lilac-row: #F5F2FA;  --lilac-text: #51456E;  --lilac-accent: #B7A5DB; --lilac-strong: #5A3D96;
+  --peach-tile: #F2D3C2;  --peach-row: #FAEBE3;  --peach-text: #6E4533;  --peach-accent: #E8A98A;
+  --butter-tile: #F3E6BE; --butter-row: #FAF3DD; --butter-text: #665520; --butter-accent: #E5C568;
+  --rose-tile: #F2D6D8;   --rose-row: #FAEDEE;   --rose-text: #6A3A44;   --rose-accent: #E39DA8;
+  --sand-tile: #E8E0D2;   --sand-row: #F6F1E7;   --sand-text: #5A5240;   --sand-accent: #CDBEA2;
+  /* Icon color per category: strong enough (3:1+) on the white icon chip. */
+  --sage-icon: #4F7A45; --sky-icon: #3C6EA3; --rose-icon: #B8506A; --sand-icon: #8A6D3B;
+  --lilac-icon: #6B52A8; --peach-icon: #B85C32; --butter-icon: #8F6A12;
   --danger: #A3322A;
 
   /* Checkbox */
-  --check-border: #5E5A68;
-  --check-on: #17181A;
+  --check-border: #26332B;
+  --check-on: #26332B;
 
   /* Chart */
-  /* Weight is neutral, so its chart is ink on grey. */
-  --chart-line: #17181A;
-  --chart-area: #E9ECEA;
-  --chart-grid: #EEF1EF;
+  --chart-line: #26332B;
+  --chart-area: #E7EBDD;
+  --chart-grid: #EFE8DB;
 
   /* Radius */
-  --r-hero: 28px;
-  --r-tile: 26px;
-  --r-stat: 24px;
-  --r-row: 20px;
+  --r-hero: 26px;
+  --r-tile: 22px;
+  --r-stat: 22px;
+  --r-row: 18px;
   --r-box: 9px;
   --r-pill: 999px;
+  --r-corner: 32px;   /* the one big corner on a tile: top right */
+  --r-arch: 72px;     /* top of a hero card */
 
   /* Spacing */
   --page-x: 16px;
@@ -69,7 +76,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 15px/1.45 'Outfit', sans-serif;
+  font: 400 15px/1.45 'Manrope', sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -261,7 +268,7 @@ button:not(:disabled):active, .press:active { transform: scale(0.98); }
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10;
   /* Light, so the black action buttons stay the loudest thing on screen. */
   background: var(--surface); border-radius: var(--r-pill); padding: 8px; display: flex; gap: 4px;
-  box-shadow: 0 0 0 1px var(--surface-muted), 0 8px 24px rgba(23, 24, 26, 0.12);
+  box-shadow: 0 0 0 1px var(--surface-muted), 0 8px 24px rgba(38, 51, 43, 0.16);
 }
 .nav button {
   width: var(--nav-item); height: var(--nav-item); border-radius: 50%;
@@ -274,7 +281,7 @@ button:not(:disabled):active, .press:active { transform: scale(0.98); }
   position: fixed; z-index: 9; left: 50%; transform: translateX(-50%);
   bottom: calc(100px + env(safe-area-inset-bottom));
   width: min(528px, calc(100% - 2 * var(--page-x)));
-  box-shadow: 0 8px 24px rgba(23, 24, 26, 0.18);
+  box-shadow: 0 8px 24px rgba(38, 51, 43, 0.22);
 }
 .pinned-action:not(:disabled):active { transform: translateX(-50%) scale(0.98); }
 /* Room at the bottom so the last content isn't hidden behind it. */
@@ -300,8 +307,8 @@ button:not(:disabled):active, .press:active { transform: scale(0.98); }
 .chart .line { fill: none; stroke: var(--chart-line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .chart .last { fill: var(--ink); stroke: var(--surface); stroke-width: 3; }
 .chart .bubble { fill: var(--ink); }
-.chart .bubble-text { fill: var(--on-ink); font: 600 14px 'Outfit', sans-serif; }
-.chart .empty { fill: var(--ink-muted); font: 400 15px 'Outfit', sans-serif; }
+.chart .bubble-text { fill: var(--on-ink); font: 600 14px 'Manrope', sans-serif; }
+.chart .empty { fill: var(--ink-muted); font: 400 15px 'Manrope', sans-serif; }
 
 .segmented { background: var(--surface-muted); border-radius: var(--r-pill); padding: 4px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .segmented button { height: 40px; border-radius: var(--r-pill); font-size: 14px; color: var(--ink); }
@@ -436,8 +443,8 @@ input.invalid { box-shadow: inset 0 0 0 2px var(--danger); }
 
 /* ---------- food history ---------- */
 :root {
-  --bar-kcal: #C8693C;    /* validated: >= 3:1 on the white card */
-  --bar-protein: #2E8A5C;
+  --bar-kcal: #C0693F;    /* validated: >= 3:1 on the white card */
+  --bar-protein: #4F7A45;
 }
 .food-readout { font-size: 14px; color: var(--ink-muted); min-height: 20px; }
 .food-readout strong { color: var(--ink); font-weight: 600; }
@@ -446,8 +453,8 @@ input.invalid { box-shadow: inset 0 0 0 2px var(--danger); }
 .daybars svg { width: 100%; height: auto; display: block; overflow: visible; }
 .daybars .grid { stroke: var(--chart-grid); stroke-width: 1; }
 .daybars .goal { stroke: var(--ink-muted); stroke-width: 1.5; }
-.daybars .goal-text { fill: var(--ink-muted); font: 500 12px 'Outfit', sans-serif; }
-.daybars .axis-text { fill: var(--ink-muted); font: 400 12px 'Outfit', sans-serif; }
+.daybars .goal-text { fill: var(--ink-muted); font: 500 12px 'Manrope', sans-serif; }
+.daybars .axis-text { fill: var(--ink-muted); font: 400 12px 'Manrope', sans-serif; }
 .daybars .bar-kcal { fill: var(--bar-kcal); transition: opacity 150ms; }
 .daybars .bar-protein { fill: var(--bar-protein); transition: opacity 150ms; }
 .daybars .dim { opacity: .3; }
@@ -765,9 +772,6 @@ button.stat { width: 100%; }
 .app-head { display: flex; flex-direction: column; gap: 14px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
 .brand-name { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
-.brand-heart { fill: var(--rose-accent); stroke: var(--rose-icon); stroke-width: 2.5; stroke-linejoin: round; }
-.brand-shine { fill: none; stroke: var(--rose-tile); stroke-width: 3.5; stroke-linecap: round; }
-.brand-beat { fill: none; stroke: var(--surface); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .app-head .week-card { padding: 12px 12px 12px; gap: 10px; }
 .app-head .month-head .circle-btn { width: 36px; height: 36px; }
 .day-cell.is-selected { background: var(--ink); color: var(--on-ink); }
@@ -779,7 +783,7 @@ button.stat { width: 100%; }
 .loading { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .loading .brand { align-self: center; }
 .loading-sub { font-size: 15px; color: var(--ink-muted); }
-.brand-mark.beat { animation: heartbeat 1.3s ease-in-out infinite; transform-origin: center; }
+.brand.beat .brand-mark { animation: heartbeat 1.3s ease-in-out infinite; transform-origin: center; }
 @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } 60% { transform: scale(1); } }
 
 /* Account and reminder actions: pill buttons and a switch, not link rows. */
@@ -795,7 +799,7 @@ button.stat { width: 100%; }
   position: fixed; z-index: 9; bottom: calc(100px + env(safe-area-inset-bottom));
   right: max(var(--page-x), calc(50% - 264px));
   width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--ink); color: var(--on-ink); box-shadow: 0 8px 24px rgba(23, 24, 26, 0.18);
+  background: var(--ink); color: var(--on-ink); box-shadow: 0 8px 24px rgba(38, 51, 43, 0.22);
 }
 .fab:not(:disabled):active { transform: scale(0.94); }
 .fab:disabled { opacity: .5; }
@@ -856,7 +860,7 @@ label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; acce
 .mood-face[aria-checked='true'] { background: var(--ink); color: var(--on-ink); }
 .mood-face[aria-checked='true'] span { color: var(--on-ink); }
 .chart .dot { fill: var(--chart-line); opacity: .22; }
-.chart .axis-text { fill: var(--ink-muted); font: 400 11px 'Outfit', sans-serif; }
+.chart .axis-text { fill: var(--ink-muted); font: 400 11px 'Manrope', sans-serif; }
 .page-head h1:focus{outline:none}
 
 /* ---------- soul: thoughts as bubbles ---------- */
@@ -939,3 +943,123 @@ label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; acce
 .round-btn.big.ink { width: 88px; height: 88px; }
 .sheet-footer.row { flex-direction: row; gap: 10px; }
 .sheet-footer.row .btn { flex: 1; }
+
+/* ======================================================================
+   Soft editorial: type and shapes. Loaded last so it refines the base rules.
+   ====================================================================== */
+
+/* Serif for titles and numerals, sans for everything else. */
+.screen-head h1, .plain-title, .page-head h1, .brand-name, .card-head h2, .section-head h2, .dialog h2, .tile h3,
+.weight-hero .value, .stat .value, .stat .set-goal, .meter-num, .tile-amount strong, .detail-stats .big,
+.player-title, .player-time, .player-stats dd, .lp-brand, .landing h1, .landing h2, .lp-steps h3, .lp-screen-head strong,
+.lp-tile b, .lp-tile strong, .lp-nums strong, .entry .kg, .month-head h2, .mind-title, .menu-label, .wk-name, .player-next, .player-next-time {
+  font-family: var(--font-serif); font-optical-sizing: auto;
+}
+.screen-head h1, .plain-title, .brand-name, .landing h1 { font-weight: 400; letter-spacing: -0.03em; }
+.card-head h2, .section-head h2, .dialog h2, .tile h3, .player-title, .landing h2, .lp-steps h3 { font-weight: 500; }
+.weight-hero .value, .meter-num, .player-time { font-weight: 400; letter-spacing: -0.04em; }
+.stat .value, .tile-amount strong, .detail-stats .big, .player-stats dd { font-weight: 500; letter-spacing: -0.02em; }
+.menu-label, .wk-name { font-weight: 500; }
+.landing h1 i, .landing h2 i { font-weight: 400; }
+.screen-head .eyebrow, .eyebrow-rel, .part-label, .food-sub, .menu-group-title, .nudge-text, .player-kicker {
+  font-family: var(--font-serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: 0;
+}
+.screen-head .eyebrow { font-size: 16px; }
+.menu-group-title, .part-label, .food-sub { font-size: 15px; color: var(--ink-muted); }
+.player-kicker { font-size: 14px; }
+.screen-head h1, .plain-title { font-size: 36px; }
+.page-head h1 { font-size: 26px; letter-spacing: -0.02em; }
+.hero-suffix { font-family: var(--font-sans); }
+
+/* Icon chips are little blobs: round, with one tight corner. */
+.badge { border-radius: 50% 50% 50% 9px; }
+.lp-logo { border-radius: 50% 50% 50% 9px; }
+.fab, .add-btn.fab { border-radius: 50% 50% 50% 16px; }
+
+/* Tiles and stat cards: one big corner, top right. Padding on its two sides is at least half the radius. */
+.tile, .stat, .lp-tile {
+  border-radius: var(--r-tile) var(--r-corner) var(--r-tile) var(--r-tile);
+}
+.stat { padding: 16px; }
+.food-picker { border-radius: var(--r-tile) var(--r-corner) var(--r-tile) var(--r-tile); }
+.tile .dismiss { top: 8px; right: 8px; }
+
+/* Hero cards: an arch. Content is centred and starts below the curve (36px of top padding clears a 72px radius). */
+.hero {
+  border-radius: var(--r-arch) var(--r-arch) var(--r-hero) var(--r-hero);
+  padding: 38px 28px 26px; align-items: stretch;
+}
+.hero .meter-top, .hero .row { justify-content: space-between; }
+.food-hero .meter:first-child .meter-top { flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.food-hero .meter:first-child .meter-top > div:first-child { text-align: center; }
+.food-hero .meter:first-child .meter-right { justify-content: center; }
+
+/* Checks are round. */
+.check { border-radius: 50%; border-width: 1.5px; }
+.check-round { border-radius: 50%; }
+
+/* Week strip: tall pills, ink for the chosen day. */
+.day-cell { border-radius: 20px; background: var(--surface); }
+.day-cell .dn { font-family: var(--font-serif); font-weight: 500; }
+.week-card { background: transparent; padding: 0 !important; }
+.app-head .week-card .month-head { padding: 0 2px; }
+.app-head .week-card .month-head h2 { font-size: 16px; font-style: italic; font-weight: 400; color: var(--ink-muted); }
+.day-cell:disabled { box-shadow: none; background: transparent; }
+
+/* Floating nav: a white pill that sits above the page, with an ink pill on the current tab and a fade under it. */
+.nav { box-shadow: 0 10px 28px rgba(38, 51, 43, 0.22), 0 2px 6px rgba(38, 51, 43, 0.12); border: 1px solid var(--surface-muted); }
+.nav button[aria-current='page'] { background: var(--ink); color: var(--on-ink); width: 68px; border-radius: var(--r-pill); }
+body:has(.nav)::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: calc(120px + env(safe-area-inset-bottom)); z-index: 8; pointer-events: none;
+  background: linear-gradient(to top, var(--bg) 35%, rgba(245, 239, 230, 0));
+}
+.fab, .pinned-action { box-shadow: 0 8px 20px rgba(38, 51, 43, 0.28); }
+
+/* Thoughts: speech-bubble corners, alternating. */
+.bubble { border-radius: 22px 22px 22px 6px; }
+.bubbles li:nth-child(even) .bubble { border-radius: 22px 22px 6px 22px; }
+/* Moods: arch-topped columns. */
+.mood-face { border-radius: 30px 30px 12px 12px; }
+
+/* Sheets: a generous top curve. */
+.dialog { border-radius: 40px 40px 0 0; }
+@media (min-width: 600px) { .dialog { border-radius: var(--r-hero); } }
+.dialog.sheet-tall { border-radius: 40px 40px 0 0; }
+
+/* Buttons and inputs */
+.btn-ink, .btn-primary { background: var(--ink); color: var(--on-ink); }
+.btn, .btn-primary { font-weight: 600; }
+.field, .dialog input:not([type='checkbox']), .dialog textarea, .login input { border-radius: 18px; background: var(--surface-muted); }
+.stepper { background: var(--ink); }
+.segmented[class], .login-switch { background: var(--surface-muted); }
+.chip.on, .segmented button[aria-pressed='true'], .letter.on { background: var(--ink); color: var(--on-ink); }
+.guest-bar { background: var(--butter-tile); }
+
+/* Landing, sign in, loading */
+.landing h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1.02; }
+.lp-hero-text h1 em { font-style: italic; font-weight: 400; }
+.lp-phone { border-radius: 46px; background: var(--ink); }
+.lp-screen { border-radius: 38px; }
+.lp-feature { border-radius: var(--r-arch) var(--r-hero) var(--r-hero) var(--r-hero); padding-top: 40px; }
+.lp-final { border-radius: 96px 96px var(--r-hero) var(--r-hero); padding-top: 64px; }
+.lp-step-n { border-radius: 50% 50% 50% 9px; font-family: var(--font-serif); font-weight: 500; }
+.lp-steps li { border-radius: var(--r-tile) var(--r-corner) var(--r-tile) var(--r-tile); }
+.lp-pill { font-family: var(--font-serif); font-style: italic; font-size: 14px; }
+.lp-art { justify-self: center; position: relative; width: 240px; height: 290px; margin: 0 auto; }
+.login .login-card { border-radius: var(--r-arch) var(--r-hero) var(--r-hero) var(--r-hero); padding-top: 34px; }
+.login .hero-badge { width: auto; height: auto; background: none; }
+.brand-mark .mk-arch { fill: var(--sage-accent); }
+.brand-mark .mk-sun { fill: var(--peach-tile); }
+.brand-mark .mk-base { fill: var(--ink); }
+
+/* Workout editor: timeline bar and section tabs */
+.wk-timeline { display: flex; gap: 4px; height: 10px; min-height: 10px; flex: none; }
+.wk-timeline .seg { height: 10px; flex-basis: 0; min-width: 14px; border-radius: 999px; opacity: .45; transition: opacity .15s; }
+.wk-timeline .seg.on { opacity: 1; }
+.wk-timeline .seg-warmup { background: var(--butter-accent); }
+.wk-timeline .seg-main { background: var(--ink); }
+.wk-timeline .seg-cooldown { background: var(--sky-accent); }
+.wk-tabs { display: flex; gap: 6px; background: var(--surface-muted); padding: 4px; border-radius: 999px; }
+.wk-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 8px 4px; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 600 13px var(--font-sans); }
+.wk-tab small { font-size: 11px; font-weight: 500; opacity: .8; }
+.wk-tab.on { background: var(--ink); color: var(--on-ink); }

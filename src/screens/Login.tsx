@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../supabase'
 import { Icon } from '../icons'
 import { APP_NAME } from '../brand'
+import { Mark } from '../Logo'
 
 /** Sign in or create an account. Reached from the landing page. */
 export default function Login({ mode: start, onBack }: { mode: 'in' | 'up'; onBack: () => void }) {
@@ -31,7 +32,7 @@ export default function Login({ mode: start, onBack }: { mode: 'in' | 'up'; onBa
       <button className="icon-btn btn-white login-back" aria-label="Back" onClick={onBack}><Icon name="chevron-left" /></button>
 
       <header className="login-hero">
-        <div className="hero-badge"><Icon name="heart" size={28} /></div>
+        <Mark size={56} />
         <h1 className="plain-title center">{mode === 'in' ? 'Welcome back' : `Join ${APP_NAME}`}</h1>
         <p className="center login-tagline">
           {mode === 'in' ? 'Sign in to pick up where you left off.' : 'Free, private, and set up in about a minute.'}

@@ -3,8 +3,8 @@
   "short_name": "Tend",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#EDF0EE",
-  "theme_color": "#EDF0EE",
+  "background_color": "#F5EFE6",
+  "theme_color": "#F5EFE6",
   "icons": [
     {
       "src": "/icon-192.png",

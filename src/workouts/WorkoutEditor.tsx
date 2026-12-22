@@ -83,6 +83,8 @@ function Section({ kind, cfg, onChange, library }: {
   )
 }
 
+const SECTIONS: SectionKey[] = ['warmup', 'main', 'cooldown']
+
 /** Create or edit a workout. */
 export default function WorkoutEditor({ workout, library, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete }: {
   workout: Workout | null
@@ -100,6 +102,8 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
   const [saving, setSaving] = useState(false)
   const [sure, setSure] = useState(false)
   const setSec = (k: SectionKey) => (c: SectionConfig | MainSectionConfig) => setPlan({ ...plan, [k]: c })
+  const [tab, setTab] = useState<SectionKey>('main')
+  const secTotal = (k: SectionKey) => sectionIntervals(k, plan[k]).reduce((sum, i) => sum + i.seconds, 0)
   const valid = name.trim() !== ''
 
   return (
@@ -112,9 +116,21 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
           </div>
           <label>Name<input value={name} autoFocus={!workout} placeholder="e.g. Lower body" onChange={(e) => setName(e.target.value)} /></label>
           <div className="wk-sec"><Stepper label="Get ready" value={plan.prepSeconds} min={0} max={600} seconds onChange={(prepSeconds) => setPlan({ ...plan, prepSeconds })} /></div>
-          <Section kind="warmup" cfg={plan.warmup} onChange={setSec('warmup')} library={library} />
-          <Section kind="main" cfg={plan.main} onChange={setSec('main')} library={library} />
-          <Section kind="cooldown" cfg={plan.cooldown} onChange={setSec('cooldown')} library={library} />
+          <div className="wk-timeline" aria-hidden="true">
+            {SECTIONS.map((k) => {
+              const t = plan[k].enabled ? secTotal(k) : 0
+              return t > 0 ? <span key={k} className={`seg seg-${k} ${tab === k ? 'on' : ''}`} style={{ flexGrow: t }} /> : null
+            })}
+          </div>
+          <div className="wk-tabs" role="tablist">
+            {SECTIONS.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} className={`wk-tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>
+                <span>{SECTION_LABELS[k]}</span>
+                <small>{plan[k].enabled ? formatTime(secTotal(k)) : 'Off'}</small>
+              </button>
+            ))}
+          </div>
+          <Section key={tab} kind={tab} cfg={plan[tab]} onChange={setSec(tab)} library={library} />
           {workout && (
             <div className="row wrap">
               {onPin && <button className="chip" onClick={onPin}><Icon name="pin" size={16} />{workout.pinned ? 'Unpin' : 'Pin to top'}</button>}
