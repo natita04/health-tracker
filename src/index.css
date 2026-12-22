@@ -867,5 +867,17 @@ label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; acce
 .bubble-x { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -8px -4px 0; border-radius: 50%; background: transparent; color: var(--muted, inherit); }
 .past-day .bubbles { margin-top: 6px; }
 
-/* one-line intro under a settings page title */
-.page-sub { color: var(--ink-muted); font-size: 15px; line-height: 1.4; margin: -4px 4px 14px; }
+
+/* ---------- settings: flat. One white card per group, hairline rows, no tiles inside ---------- */
+.page:has(.page-head) { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+.page-head { gap: 10px; margin-bottom: 4px; }
+.page-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.page-head .circle-btn { width: 40px; height: 40px; }
+.settings .section { padding: 12px 8px 4px; gap: 0; }
+.settings .task-row { background: transparent; border-radius: 0; border-top: 1px solid var(--surface-muted); min-height: 56px; padding: 12px 4px; align-items: center; }
+.settings .menu-group-title + .task-row { border-top: 0; }
+.settings .menu-group-title { padding: 0 4px 6px; }
+.settings .section .notify-body { padding: 0 4px 8px; }
+.settings .time-row input { background: var(--surface-muted); }
+.settings .section > .empty-line { padding: 4px 4px 12px; }
+.settings .planrow .task-note.one-line { display: none; }

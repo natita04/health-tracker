@@ -4,7 +4,7 @@ import { isOn, type Store } from '../store'
 import { fmt, formatTime, parseTime, todayIso } from '../dates'
 import { MORE_WORKOUTS_URL } from '../defaults'
 import { ALL_DAYS, AREAS, areaOf, CATEGORIES, isReminder, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
-import { areaStyle, Badge, CAT_STYLE, Icon } from '../icons'
+import { areaStyle, CAT_STYLE, Icon } from '../icons'
 
 // Display order Sun..Sat, with their days_mask bit (Monday = bit 0).
 export const WEEK: [string, number][] = [['Sun', 6], ['Mon', 0], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]]
@@ -17,7 +17,7 @@ const daysLabel = (t: Task) =>
 /** The items on your plan (everything but water, steps and workouts), grouped by category, to edit or add to. */
 export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 'habits' | 'reminders' }) {
   const reminders = mode === 'reminders'
-  // Habits are everything but water, steps, workouts and reminders; reminders get their own list under Notifications.
+  // Habits are everything but water, steps, workouts and reminders; reminders get their own list under Reminders.
   const listed = CATEGORIES.filter((c) => c.id !== 'WATER' && c.id !== 'WALK' && c.id !== 'WORKOUT' && (reminders ? c.id === 'CHORE' : c.id !== 'CHORE'))
   const [editing, setEditing] = useState<{ task: Task; isNew: boolean } | null>(null)
 
@@ -43,13 +43,7 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
           if (!items.length && !reminders) return null
           return (
             <section key={c.id} className={`section tone-${CAT_STYLE[c.id].tone}`}>
-              <div className="section-head">
-                <Badge name={CAT_STYLE[c.id].icon} />
-                <div>
-                  <h2>{c.label}</h2>
-                  {reminders && <div className="sub">A ping on the days and time you choose.</div>}
-                </div>
-              </div>
+              {!reminders && <h2 className="menu-group-title">{c.label}</h2>}
               {items.map((t) => (
                 <button key={t.id} className="task-row planrow" onClick={() => setEditing({ task: t, isNew: false })}>
                   <span className="task-body">
@@ -67,7 +61,7 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
                 </button>
               ))}
               {reminders && !items.length && (
-                <p className="empty-line">Nothing yet. Tap the plus to add one.</p>
+                <p className="empty-line">Nothing yet. Tap + to add one.</p>
               )}
             </section>
           )
@@ -157,12 +151,6 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
 
   return (
     <section className="section">
-      {part === 'walk' && (
-        <div className="section-head">
-          <Badge name="steps" />
-          <div><h2>Daily goal</h2></div>
-        </div>
-      )}
       <div className="notify-body">
         {part === 'intake' && isOn(store, 'WATER') && (
           <label className="time-row goal-row">Water
@@ -172,7 +160,7 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
           </label>
         )}
         {part === 'walk' && walk && (
-          <label className="time-row goal-row steps-row">Walking
+          <label className="time-row goal-row steps-row">Goal
             <input inputMode="numeric" value={stepGoal} className={stepOk ? '' : 'invalid'}
               onChange={(e) => setStepGoal(e.target.value.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveSteps(stepUnit, stepGoal)} />
             <button type="button" className="unit-btn" aria-label={`Counting ${stepUnit === 'steps' ? 'steps' : 'minutes'}, tap to switch`}
@@ -217,20 +205,20 @@ export function ReminderDevice({ store, empty }: { store: Store; empty: boolean 
       <div className="notify-body">
         {empty && <p className="empty-line">Nothing yet. Tap Add item and pick Reminders: it pings you on the days and time you choose.</p>}
         {store.isGuest ? (
-          <p className="empty-line">Notifications are off in the guest preview.</p>
+          <p className="empty-line">Alerts are off in the guest preview.</p>
         ) : status === null ? (
           <p className="empty-line">Checking this device…</p>
         ) : status === 'unsupported' ? (
           <p className="empty-line">This browser can't receive notifications. On iPhone, add the app to your home screen first and open it from there.</p>
         ) : status === 'denied' ? (
-          <p className="empty-line">Notifications are blocked for this site. Allow them in your browser's site settings, then come back here.</p>
+          <p className="empty-line">Alerts are blocked for this site. Allow them in your browser's site settings, then come back here.</p>
         ) : (
           <>
             <button role="switch" aria-checked={status === 'on'} disabled={busy} className="quiet-row"
               onClick={() => status === 'on'
                 ? run(async () => { await disablePush(); setStatus('off') }, 'Turned off on this device.')
                 : run(async () => setStatus(await enablePush(store.userId)), 'On! Reminders will show up on this device.')}>
-              <Icon name="bell" size={20} />Notifications on this device
+              <Icon name="bell" size={20} />Alerts on this device
               <span className="switch" aria-hidden style={{ marginLeft: "auto" }} />
             </button>
             {status === 'on' && (
