@@ -35,7 +35,7 @@ const MIN_GOALS = [20, 30, 45, 60]
 const QUESTION: Record<Area, { title: string; sub: string; skip: string }> = {
   FOOD: { title: 'Track what you eat?', sub: 'Log meals by text, photo or voice. Calories and protein are estimated for you.', skip: "I don't care about tracking food" },
   WATER: { title: 'How much water a day?', sub: 'A goal to aim for. You log what you actually drink.', skip: "I don't track water" },
-  MEDS: { title: 'Meds & supplements', sub: 'Pick what you take, or add your own.', skip: "I don't take any" },
+  MEDS: { title: 'Meds and supplements', sub: 'Pick what you take, or add your own.', skip: "I don't take any" },
   BEAUTY: { title: 'Beauty routine', sub: 'Pick what you do, or add your own.', skip: 'Skip beauty' },
   WORKOUT: { title: 'Workouts', sub: 'Pick what you do, or add your own.', skip: 'Skip workouts' },
   WALK: { title: 'Daily steps', sub: 'A daily goal in steps or minutes, ticked off each day.', skip: "I don't track steps" },

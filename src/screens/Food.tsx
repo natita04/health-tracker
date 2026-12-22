@@ -19,6 +19,8 @@ const PART: Record<PartOfDay, { icon: IconName; label: string }> = {
   evening: { icon: 'moon', label: 'Evening' },
 }
 
+const PART_TONE: Record<PartOfDay, string> = { morning: 'butter', afternoon: 'peach', evening: 'lilac' }
+
 /** Saved meals, most eaten first (by name, in the loaded history), then most recently used. */
 function rankSaved(saved: SavedFood[], food: FoodEntry[]) {
   const uses = new Map<string, number>()
@@ -157,17 +159,14 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
         ) : (
           entries.map((f) => (
             <div key={f.id} className="food-row">
-              <span className="part-icon" title={PART[partOfDay(f.created_at)].label}>
+              <span className={`part-icon tone-${PART_TONE[partOfDay(f.created_at)]}`} aria-hidden="true">
                 <Icon name={PART[partOfDay(f.created_at)].icon} />
-                <span className="sr-only">{PART[partOfDay(f.created_at)].label}</span>
               </span>
-              <button className="food-body food-edit" onClick={() => setEditing(f)}>
+              <button className="food-body food-edit" onClick={() => setEditing(f)} aria-label={`Edit ${f.name}`}>
                 <span className="food-name" dir="auto">{f.name}</span>
-                <span className="food-meta">{meta(f)}</span>
+                <span className="food-meta">{PART[partOfDay(f.created_at)].label} · {g1(f.protein)} g protein</span>
               </button>
-              <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => void store.removeFood(f.id)}>
-                <Icon name="x" />
-              </button>
+              <span className="food-kcal">{Math.round(f.kcal)}<small> kcal</small></span>
             </div>
           ))
         )}

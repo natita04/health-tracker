@@ -10,7 +10,7 @@ const face = (n: number) => `mood-${n}` as IconName
 export function MoodPicker({ store, date }: { store: Store; date: string }) {
   const current = store.moods[date]
   return (
-    <section className="section tone-butter">
+    <section className="section tone-butter mood-bare">
       <div className="section-head">
         <Badge name={current ? face(current) : 'mood-3'} />
         <div>
