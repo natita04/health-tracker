@@ -164,9 +164,8 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
               </span>
               <button className="food-body food-edit" onClick={() => setEditing(f)} aria-label={`Edit ${f.name}`}>
                 <span className="food-name" dir="auto">{f.name}</span>
-                <span className="food-meta">Protein {g1(f.protein)} · Carbs {g1(f.carbs)} · Fat {g1(f.fat)} g</span>
+                <span className="food-meta">{Math.round(f.kcal)} kcal · Protein {g1(f.protein)} · Carbs {g1(f.carbs)} · Fat {g1(f.fat)} g</span>
               </button>
-              <span className="food-kcal">{Math.round(f.kcal)}<small> kcal</small></span>
             </div>
           ))
         )}
@@ -393,7 +392,6 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
       {busy && <p className="muted small" role="status">Estimating…</p>}
 
       <div className={`food-picker tone-${CAT_STYLE.FOOD.tone}`}>
-        <div className="food-sub">My meals</div>
         {store.savedFoods.length > 0 && (
           <div className="letter-row" role="group" aria-label="Filter by first letter" dir="rtl">
             {HEBREW_LETTERS.map((l) => (
