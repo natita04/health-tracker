@@ -23,10 +23,10 @@ import type { Area } from './types'
 type Tab = 'today' | 'workouts' | 'food' | 'weight' | 'thanks'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Habits', icon: 'check-circle' },
-  { id: 'workouts', label: 'Workouts', icon: 'dumbbell' },
   { id: 'food', label: 'Food', icon: 'apple' },
-  { id: 'weight', label: 'Weight', icon: 'scale' },
   { id: 'thanks', label: 'Soul', icon: 'heart' },
+  { id: 'weight', label: 'Weight', icon: 'scale' },
+  { id: 'workouts', label: 'Workouts', icon: 'dumbbell' },
 ]
 /** Tabs that belong to a part of the app you can turn off. */
 const TAB_AREA: Partial<Record<Tab, Area>> = { workouts: 'WORKOUT', food: 'FOOD', weight: 'WEIGHT', thanks: 'THANKS' }
