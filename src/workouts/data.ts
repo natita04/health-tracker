@@ -183,36 +183,6 @@ export function useWorkouts(userId: string, guest: boolean) {
     return save({ name: `${w.name} copy`, plan: clonePlan(w.plan) })
   }
 
-  /** Imports a file exported from the standalone workout timer (or from here). Returns a short message. */
-  const importJson = async (text: string) => {
-    let data: { format?: string; workouts?: { name?: string; plan?: WorkoutPlan }[] }
-    try { data = JSON.parse(text) } catch { return 'That file isn’t valid JSON.' }
-    if (data.format !== 'workout-timer' || !Array.isArray(data.workouts)) return 'That doesn’t look like a workout export.'
-    const have = new Set(items.map((x) => x.name.toLowerCase()))
-    let added = 0, skipped = 0
-    for (const w of data.workouts) {
-      if (!w.name || !w.plan?.main) continue
-      if (have.has(w.name.toLowerCase())) { skipped++; continue }
-      const base = newPlan()
-      const plan: WorkoutPlan = {
-        prepSeconds: Number(w.plan.prepSeconds ?? base.prepSeconds),
-        warmup: { ...base.warmup, ...w.plan.warmup },
-        main: { ...base.main, ...w.plan.main },
-        cooldown: { ...base.cooldown, ...w.plan.cooldown },
-      }
-      const id = await save({ name: w.name, plan, sortOrder: items.length + added })
-      if (!id) return 'Import stopped: something went wrong.'
-      have.add(w.name.toLowerCase())
-      added++
-    }
-    return `Imported ${added} ${added === 1 ? 'workout' : 'workouts'}${skipped ? `, skipped ${skipped} you already have` : ''}.`
-  }
-
-  const exportJson = (ids?: string[]) => JSON.stringify({
-    format: 'workout-timer', version: 1, exportedAt: new Date().toISOString(),
-    workouts: items.filter((x) => !ids || ids.includes(x.id)).map((x) => ({ name: x.name, plan: x.plan })),
-  }, null, 2)
-
   const logSession = async (w: Workout, seconds: number) => {
     if (guest) return
     const { error: e } = await supabase.from('workout_sessions').insert({ user_id: userId, workout_id: w.id, name: w.name, seconds })
@@ -222,7 +192,7 @@ export function useWorkouts(userId: string, guest: boolean) {
   return {
     items: ordered(items), library: [...new Set([...library, ...items.flatMap((w) => KINDS.flatMap((k) => w.plan[k].exercises))])].sort((a, b) => a.localeCompare(b)),
     loading, ready, error, clearError: () => setError(null),
-    save, remove, togglePin, move, duplicate, importJson, exportJson, logSession,
+    save, remove, togglePin, move, duplicate, logSession,
   }
 }
 
