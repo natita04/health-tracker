@@ -76,12 +76,16 @@ export default function Today({ store, date, setDate, onSettings }: {
             {waters.map((t) => (
               <WaterTile key={t.id} task={t} date={date} done={done} goal={store.waterGoal} onSet={(n) => store.setWater(date, t, n)} />
             ))}
-            {walks.map((t) => (
-              <WalkTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
-            ))}
-            {workoutRows.map((t) => (
-              <WorkoutTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
-            ))}
+            {(walks.length > 0 || workoutRows.length > 0) && (
+              <div className="tile-pair">
+                {walks.map((t) => (
+                  <WalkTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
+                ))}
+                {workoutRows.map((t) => (
+                  <WorkoutTile key={t.id} task={t} done={done.has(t.id)} onToggle={() => store.toggle(date, t, !done.has(t.id))} />
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -173,7 +177,7 @@ function WalkTile({ task, done, onToggle }: { task: Task; done: boolean; onToggl
   const t = /([\d,.]+)\s*(steps?|min(?:utes?)?|km|kilometers?)\b/i.exec(task.title)
   const m = t ? [t[0], t[1], t[2]] : task.duration_min ? ['', String(task.duration_min), 'min'] : null
   return (
-    <section className={`tile tone-${CAT_STYLE.WALK.tone} small-tile wide-tile ${done ? 'is-done' : ''}`}>
+    <section className={`tile tone-${CAT_STYLE.WALK.tone} small-tile ${done ? 'is-done' : ''}`}>
       <Badge name="steps" />
       <div className="tile-main">
         <h3>Steps</h3>
@@ -195,12 +199,12 @@ function WaterTile({ task, date, done, goal, onSet }: { task: Task; date: string
   const cheerAt = Math.min(goal, 2)
   useRise(count * WATER_PORTION_L >= cheerAt && date <= todayIso(), `${date}:${task.id}`, () => celebrateWater(date, cheerAt))
   return (
-    <section className={`tile tone-${CAT_STYLE.WATER.tone} small-tile wide-tile ${count * WATER_PORTION_L >= goal ? 'is-done' : ''}`}>
+    <section className={`tile tone-${CAT_STYLE.WATER.tone} small-tile hero-tile ${count * WATER_PORTION_L >= goal ? 'is-done' : ''}`}>
       <Badge name="droplet" />
       <div className="tile-main">
         <h3>Water</h3>
         <p className="tile-amount" aria-live="polite">
-          <strong>{litres(count)}</strong> L
+          <strong>{litres(count)}</strong> L{goal > 0 && <> of {goal} L</>}
         </p>
       </div>
       <span className="tile-controls">
@@ -211,6 +215,7 @@ function WaterTile({ task, date, done, goal, onSet }: { task: Task; date: string
             <Icon name="plus" />
           </button>
       </span>
+      <div className="tile-bar" aria-hidden="true"><i style={{ width: `${Math.min(1, goal > 0 ? count * WATER_PORTION_L / goal : 0) * 100}%` }} /></div>
     </section>
   )
 }
@@ -218,7 +223,7 @@ function WaterTile({ task, date, done, goal, onSet }: { task: Task; date: string
 /** Workout tile, like steps: icon, name and length, and a check. */
 function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onToggle: () => void }) {
   return (
-    <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile wide-tile ${done ? 'is-done' : ''}`}>
+    <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile ${done ? 'is-done' : ''}`}>
       <Badge name="dumbbell" />
       <div className="tile-main">
         <h3>{task.title}</h3>

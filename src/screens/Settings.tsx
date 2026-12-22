@@ -14,6 +14,15 @@ const TITLES: Record<MenuPage, string> = {
 
 const FULL: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' }
 
+/** One line under each page title, so the page needs no heading of its own. */
+const INTRO: Partial<Record<MenuPage, string>> = {
+  track: 'Turn parts of the app on or off. Items and history are kept.',
+  home: 'Water, steps and workout always stay on top.',
+  goals: 'Your daily targets for water, calories and protein.',
+  walking: 'Your step goal, and the days the steps tile shows.',
+  workouts: 'Pick the days you work out.',
+}
+
 const countDays = (mask: number | null) => WEEK.filter(([, b]) => (mask ?? ALL_DAYS) & (1 << b)).length
 const daysHint = (mask: number | null) => { const n = countDays(mask); return n === 7 ? 'Every day' : n === 0 ? 'No days yet' : `${n} day${n === 1 ? '' : 's'} a week` }
 
@@ -40,6 +49,8 @@ export default function Settings({ store, page, go, back }: { store: Store; page
         </button>
         <h1 ref={title} tabIndex={-1} className="brand-name">{TITLES[page]}</h1>
       </header>
+
+      {INTRO[page] && <p className="page-sub">{INTRO[page]}</p>}
 
       {page === 'hub' && (
         <div className="settings stack-section fade">
@@ -129,13 +140,6 @@ function HomeLayout() {
   ]
   return (
     <section className="section">
-      <div className="section-head">
-        <Badge name="layers" />
-        <div>
-          <h2>Group Habits</h2>
-          <div className="sub">Water, steps and workout always stay on top.</div>
-        </div>
-      </div>
       <div role="radiogroup" aria-label="Group Habits">
         {options.map(([id, icon, label, hint]) => (
           <button key={id} role="radio" aria-checked={view === id} className="quiet-row menu-row" onClick={() => pick(id)}>
@@ -156,13 +160,15 @@ function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
   const walk = kind === 'WALK'
   return (
     <section className="section">
-      <div className="section-head">
-        <Badge name={walk ? 'steps' : 'dumbbell'} />
-        <div>
-          <h2>{walk ? 'Which days do you walk?' : 'Which days do you work out?'}</h2>
-          <div className="sub">{daysHint(mask)}</div>
+      {walk && (
+        <div className="section-head">
+          <Badge name="calendar" />
+          <div>
+            <h2>Days</h2>
+            <div className="sub">{daysHint(mask)}</div>
+          </div>
         </div>
-      </div>
+      )}
       <div className="notify-body">
         <div className="chips day-chips workout-days" role="group" aria-label={walk ? 'Walking days' : 'Workout days'}>
           {WEEK.map(([name, bit]) => (
@@ -170,7 +176,7 @@ function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
               className={mask & (1 << bit) ? 'chip on' : 'chip'} onClick={() => toggle(bit)}>{LETTER[name]}</button>
           ))}
         </div>
-        <p className="empty-line">{walk ? 'On the other days the steps tile is left out.' : 'On the other days the workout is left out.'}</p>
+        <p className="empty-line">{walk ? '' : `${daysHint(mask)}. `}{walk ? 'On the other days the steps tile is left out.' : 'On the other days the workout is left out.'}</p>
       </div>
     </section>
   )
