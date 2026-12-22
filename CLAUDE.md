@@ -1,4 +1,4 @@
-# Health Tracker
+# Tend
 
 ## Deploying
 - Vercel deploys from `main`. "Deploy" means getting the change onto `main`.
