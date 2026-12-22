@@ -12,21 +12,24 @@ import Settings, { type MenuPage } from './screens/Settings'
 import { MenuContext } from './menu'
 import Food from './screens/Food'
 import Thanks from './screens/Thanks'
+import Workouts from './screens/Workouts'
+import { finishSpotifyLogin, returningFromSpotify } from './workouts/spotify'
 import Onboarding from './screens/Onboarding'
 import { Icon, type IconName } from './icons'
 import { Celebrations } from './celebrate'
 import Loading from './Loading'
 import type { Area } from './types'
 
-type Tab = 'today' | 'food' | 'weight' | 'thanks'
+type Tab = 'today' | 'workouts' | 'food' | 'weight' | 'thanks'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Habits', icon: 'check-circle' },
+  { id: 'workouts', label: 'Workouts', icon: 'dumbbell' },
   { id: 'food', label: 'Food', icon: 'apple' },
   { id: 'weight', label: 'Weight', icon: 'scale' },
   { id: 'thanks', label: 'Soul', icon: 'heart' },
 ]
 /** Tabs that belong to a part of the app you can turn off. */
-const TAB_AREA: Partial<Record<Tab, Area>> = { food: 'FOOD', weight: 'WEIGHT', thanks: 'THANKS' }
+const TAB_AREA: Partial<Record<Tab, Area>> = { workouts: 'WORKOUT', food: 'FOOD', weight: 'WEIGHT', thanks: 'THANKS' }
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -93,7 +96,8 @@ function Guest({ onExit }: { onExit: () => void }) {
 }
 
 function Shell({ store }: { store: Store }) {
-  const [tab, setTab] = useState<Tab>('today')
+  // Coming back from Spotify's sign-in lands on the workouts.
+  const [tab, setTab] = useState<Tab>(() => (returningFromSpotify() ? 'workouts' : 'today'))
   const [date, setDate] = useState(todayIso())
   // The menu (settings) is a stack of pages on top of the tabs. Each step is a history entry, so the phone's back button walks it.
   const [menu, setMenu] = useState<MenuPage | null>(null)
@@ -123,6 +127,8 @@ function Shell({ store }: { store: Store }) {
   const tabs = TABS.filter((t) => { const a = TAB_AREA[t.id]; return !a || isOn(store, a) })
   // A tab you just turned off falls back to Habits.
   const shown = tabs.some((t) => t.id === tab) ? tab : 'today'
+
+  useEffect(() => { if (!store.isGuest) void finishSpotifyLogin().catch(() => {}) }, [store.isGuest])
 
   // Coming back to the tab on a new day should show that day.
   useEffect(() => {
@@ -155,6 +161,7 @@ function Shell({ store }: { store: Store }) {
         ) : (
           <>
             {shown === 'today' && <Today store={store} date={date} setDate={setDate} onSettings={() => goMenu('habits')} />}
+            {shown === 'workouts' && <Workouts store={store} />}
             {shown === 'food' && <Food store={store} date={date} setDate={setDate} />}
             {shown === 'weight' && <WeightScreen store={store} date={date} setDate={setDate} />}
             {shown === 'thanks' && <Thanks store={store} date={date} setDate={setDate} />}
