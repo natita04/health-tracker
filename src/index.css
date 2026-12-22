@@ -783,7 +783,11 @@ button.stat { width: 100%; }
 .loading { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .loading .brand { align-self: center; }
 .loading-sub { font-size: 15px; color: var(--ink-muted); }
-.brand.beat .brand-mark { animation: heartbeat 1.3s ease-in-out infinite; transform-origin: center; }
+.brand.beat .brand-mark { animation: mark-breathe 2.2s ease-in-out infinite; transform-origin: center bottom; }
+.brand.beat .mk-sun { animation: sun-rise 2.2s ease-in-out infinite; }
+@keyframes mark-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes sun-rise { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .brand.beat .brand-mark, .brand.beat .mk-sun { animation: none; } }
 @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } 60% { transform: scale(1); } }
 
 /* Account and reminder actions: pill buttons and a switch, not link rows. */
