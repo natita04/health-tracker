@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { Icon } from '../icons'
+import { clonePlan, newPlan } from './data'
+import { formatTime, sectionIntervals, SECTION_LABELS } from './timeline'
+import type { MainSectionConfig, SectionConfig, SectionKey, Workout, WorkoutPlan } from './types'
+
+/** Seconds step by 5 under a minute and by 15 above. */
+const stepSec = (v: number, dir: 1 | -1) => (dir > 0 ? v + (v >= 60 ? 15 : 5) : v - (v > 60 ? 15 : 5))
+
+function Stepper({ label, value, onChange, min, max, seconds }: {
+  label: string; value: number; onChange: (v: number) => void; min: number; max: number; seconds?: boolean
+}) {
+  const clamp = (v: number) => Math.min(max, Math.max(min, v))
+  const text = seconds ? (value === 0 ? 'Off' : formatTime(value)) : value === 0 ? 'Off' : String(value)
+  return (
+    <div className="wk-step">
+      <span>{label}</span>
+      <button type="button" className="round-btn" aria-label={`Less ${label}`} disabled={value <= min}
+        onClick={() => onChange(clamp(seconds ? stepSec(value, -1) : value - 1))}><Icon name="minus" size={18} /></button>
+      <strong>{text}</strong>
+      <button type="button" className="round-btn" aria-label={`More ${label}`} disabled={value >= max}
+        onClick={() => onChange(clamp(seconds ? stepSec(value, 1) : value + 1))}><Icon name="plus" size={18} /></button>
+    </div>
+  )
+}
+
+function Section({ kind, cfg, onChange, library }: {
+  kind: SectionKey; cfg: SectionConfig | MainSectionConfig; onChange: (c: SectionConfig | MainSectionConfig) => void; library: string[]
+}) {
+  const [draft, setDraft] = useState('')
+  const set = (p: Partial<MainSectionConfig>) => onChange({ ...cfg, ...p })
+  const setEx = (list: string[]) => set({ exercises: list })
+  const add = () => { const n = draft.trim(); if (n) { setEx([...cfg.exercises, n]); setDraft('') } }
+  const move = (i: number, d: -1 | 1) => {
+    const l = [...cfg.exercises]; const j = i + d
+    if (j < 0 || j >= l.length) return
+    ;[l[i], l[j]] = [l[j], l[i]]; setEx(l)
+  }
+  const main = kind === 'main' ? (cfg as MainSectionConfig) : null
+  const names = cfg.exercises.length
+  const total = sectionIntervals(kind, cfg).reduce((s, i) => s + i.seconds, 0)
+  const listId = `wk-lib-${kind}`
+  return (
+    <section className="wk-sec">
+      <div className="row">
+        <h3 className="grow">{SECTION_LABELS[kind]}</h3>
+        {cfg.enabled && <span className="label">{formatTime(total)}</span>}
+        <button type="button" className={`chip ${cfg.enabled ? 'on' : ''}`} aria-pressed={cfg.enabled} onClick={() => set({ enabled: !cfg.enabled })}>
+          {cfg.enabled ? 'On' : 'Off'}
+        </button>
+      </div>
+      {cfg.enabled && (
+        <>
+          <Stepper label="Rounds" value={cfg.reps} min={1} max={200} onChange={(reps) => set({ reps })} />
+          <Stepper label="Work" value={cfg.workSeconds} min={5} max={3600} seconds onChange={(workSeconds) => set({ workSeconds })} />
+          <Stepper label="Rest" value={cfg.restSeconds} min={0} max={3600} seconds onChange={(restSeconds) => set({ restSeconds })} />
+          {main && <>
+            <Stepper label="Long break every" value={main.longBreakEvery} min={0} max={200} onChange={(longBreakEvery) => set({ longBreakEvery })} />
+            {main.longBreakEvery > 0 && <Stepper label="Long break" value={main.longBreakSeconds} min={5} max={3600} seconds onChange={(longBreakSeconds) => set({ longBreakSeconds })} />}
+          </>}
+          <p className="label">Exercises</p>
+          {cfg.exercises.map((n, i) => (
+            <div className="wk-ex" key={i}>
+              <input value={n} aria-label={`Exercise ${i + 1}`} list={listId} onChange={(e) => setEx(cfg.exercises.map((x, k) => (k === i ? e.target.value : x)))} />
+              <button type="button" className="round-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><Icon name="chevron-up" size={18} /></button>
+              <button type="button" className="round-btn" aria-label="Move down" disabled={i === names - 1} onClick={() => move(i, 1)}><Icon name="chevron-down" size={18} /></button>
+              <button type="button" className="round-btn" aria-label="Remove" onClick={() => setEx(cfg.exercises.filter((_, k) => k !== i))}><Icon name="x" size={18} /></button>
+            </div>
+          ))}
+          <div className="wk-ex">
+            <input value={draft} placeholder="Add exercise" list={listId} aria-label="Add exercise"
+              onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />
+            <button type="button" className="round-btn round-ink" aria-label="Add" disabled={!draft.trim()} onClick={add}><Icon name="plus" size={18} /></button>
+          </div>
+          <datalist id={listId}>{library.map((n) => <option key={n} value={n} />)}</datalist>
+          {names > 0 && cfg.reps >= names && (
+            <p className="label">Goes through the list {Math.round((cfg.reps / names) * 10) / 10} {cfg.reps === names ? 'time' : 'times'} over {cfg.reps} rounds.</p>
+          )}
+          {names > cfg.reps && <p className="label">{names - cfg.reps} exercises won’t be reached: add rounds.</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Create or edit a workout. */
+export default function WorkoutEditor({ workout, library, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete, onExport }: {
+  workout: Workout | null
+  library: string[]
+  onClose: () => void
+  onSave: (name: string, plan: WorkoutPlan) => Promise<string | null>
+  onStart: (name: string, plan: WorkoutPlan) => void
+  onPin?: () => void
+  onMove?: (dir: -1 | 1) => void
+  onDuplicate?: () => void
+  onDelete?: () => void
+  onExport?: () => void
+}) {
+  const [name, setName] = useState(workout?.name ?? '')
+  const [plan, setPlan] = useState<WorkoutPlan>(() => (workout ? clonePlan(workout.plan) : newPlan()))
+  const [saving, setSaving] = useState(false)
+  const [sure, setSure] = useState(false)
+  const setSec = (k: SectionKey) => (c: SectionConfig | MainSectionConfig) => setPlan({ ...plan, [k]: c })
+  const valid = name.trim() !== ''
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="dialog sheet-tall" role="dialog" aria-modal="true" aria-label={workout ? 'Edit workout' : 'New workout'} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-body stack">
+          <div className="row">
+            <h2 className="grow">{workout ? 'Edit workout' : 'New workout'}</h2>
+            <button className="round-btn" onClick={onClose} aria-label="Close"><Icon name="x" size={20} /></button>
+          </div>
+          <label>Name<input value={name} autoFocus={!workout} placeholder="e.g. Lower body" onChange={(e) => setName(e.target.value)} /></label>
+          <div className="wk-sec"><Stepper label="Get ready" value={plan.prepSeconds} min={0} max={600} seconds onChange={(prepSeconds) => setPlan({ ...plan, prepSeconds })} /></div>
+          <Section kind="warmup" cfg={plan.warmup} onChange={setSec('warmup')} library={library} />
+          <Section kind="main" cfg={plan.main} onChange={setSec('main')} library={library} />
+          <Section kind="cooldown" cfg={plan.cooldown} onChange={setSec('cooldown')} library={library} />
+          {workout && (
+            <div className="row wrap">
+              {onPin && <button className="chip" onClick={onPin}><Icon name="pin" size={16} />{workout.pinned ? 'Unpin' : 'Pin to top'}</button>}
+              {onMove && <><button className="chip" onClick={() => onMove(-1)}><Icon name="chevron-up" size={16} />Move up</button><button className="chip" onClick={() => onMove(1)}><Icon name="chevron-down" size={16} />Move down</button></>}
+              {onDuplicate && <button className="chip" onClick={onDuplicate}><Icon name="copy" size={16} />Duplicate</button>}
+              {onExport && <button className="chip" onClick={onExport}><Icon name="download" size={16} />Export</button>}
+              {onDelete && (sure
+                ? <button className="chip on" onClick={onDelete}><Icon name="trash" size={16} />Really delete?</button>
+                : <button className="chip" onClick={() => setSure(true)}><Icon name="trash" size={16} />Delete</button>)}
+            </div>
+          )}
+        </div>
+        <div className="sheet-footer row">
+          <button className="btn btn-muted grow" disabled={!valid} onClick={() => onStart(name, plan)}><Icon name="play" size={18} />Start now</button>
+          <button className="btn btn-ink grow" disabled={!valid || saving} onClick={async () => {
+            setSaving(true)
+            const id = await onSave(name, plan)
+            setSaving(false)
+            if (id) onClose()
+          }}>{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
