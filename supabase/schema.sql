@@ -1,4 +1,4 @@
--- Health Tracker database. Paste this whole file into Supabase > SQL Editor and click Run.
+-- Tend database. Paste this whole file into Supabase > SQL Editor and click Run.
 -- Safe to run more than once.
 --
 -- Every row belongs to a logged-in user, and row level security makes sure
