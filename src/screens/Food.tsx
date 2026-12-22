@@ -392,7 +392,6 @@ function AddSheet({ store, date, onClose }: { store: Store; date: string; onClos
       {busy && <p className="muted small" role="status">Estimating…</p>}
 
       <div className={`food-picker tone-${CAT_STYLE.FOOD.tone}`}>
-        <div className="food-sub">My meals</div>
         {store.savedFoods.length > 0 && (
           <div className="letter-row" role="group" aria-label="Filter by first letter" dir="rtl">
             {HEBREW_LETTERS.map((l) => (
