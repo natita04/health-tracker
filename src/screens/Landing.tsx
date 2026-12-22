@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Badge, CAT_STYLE, Icon, type IconName } from '../icons'
 import { APP_NAME } from '../brand'
+import { Mark } from '../Logo'
 
 // The public front page. The app itself (and the sign in form) is one tap away.
 
@@ -44,7 +45,7 @@ export default function Landing({ onAuth, onGuest }: { onAuth: Go; onGuest: () =
   return (
     <div className="landing">
       <header className="lp-nav">
-        <span className="lp-brand"><span className="lp-logo"><Icon name="heart" size={20} /></span>{APP_NAME}</span>
+        <span className="lp-brand"><Mark size={26} />{APP_NAME}</span>
         <button className="btn btn-white" onClick={() => onAuth('in')}>Log in</button>
       </header>
 

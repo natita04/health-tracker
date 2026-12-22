@@ -1,6 +1,6 @@
 import { Logo } from './Logo'
 
-/** A beating heart, centered, while the app gets ready. */
+/** The app mark, gently breathing, while the app gets ready. */
 export default function Loading() {
   return (
     <div className="loading" role="status" aria-live="polite">
