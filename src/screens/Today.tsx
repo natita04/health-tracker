@@ -9,7 +9,7 @@ import { catInfo, PARTS, partOf, WATER_MAX, WATER_PORTION_L, type Category, type
 
 // Sections in page order (after the tiles). Steps and water are tiles of their own.
 const SECTIONS: { cat: Category; title: string }[] = [
-  { cat: 'MEDS', title: 'Meds & supplements' },
+  { cat: 'MEDS', title: 'Meds and supplements' },
   { cat: 'BEAUTY', title: 'Beauty' },
   { cat: 'LIFESTYLE', title: 'Lifestyle' },
   { cat: 'WEIGH', title: 'Weigh-in' },
@@ -160,11 +160,11 @@ function TaskRow({ task, done, onToggle, showCat }: { task: Task; done: boolean;
       <span className={`check ${done ? 'on' : ''}`} aria-hidden="true">{done && <Icon name="tick" size={16} strokeWidth={3} />}</span>
       <span className="task-body">
         <span className="task-title">
-          {task.time_minutes != null && <span className="task-time">{formatTime(task.time_minutes)}</span>}
           <span className="task-title-text">{task.title}</span>
         </span>
         {note && <span className="task-note">{note}</span>}
       </span>
+      {task.time_minutes != null && <span className="task-time">{formatTime(task.time_minutes)}</span>}
       {showCat && <span className={`row-cat tone-${cat.tone}`} aria-label={catInfo(task.category).label} role="img"><Icon name={cat.icon} size={16} /></span>}
     </button>
   )

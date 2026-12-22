@@ -5,7 +5,7 @@ export const CATEGORIES: { id: Category; label: string; emoji: string }[] = [
   { id: 'WALK', label: 'Steps', emoji: '🚶' },
   { id: 'WATER', label: 'Water', emoji: '💧' },
   { id: 'WORKOUT', label: 'Workout', emoji: '🏋️' },
-  { id: 'MEDS', label: 'Meds & supplements', emoji: '💊' },
+  { id: 'MEDS', label: 'Meds and supplements', emoji: '💊' },
   { id: 'BEAUTY', label: 'Beauty', emoji: '💆' },
   { id: 'LIFESTYLE', label: 'Lifestyle', emoji: '📖' },
   // Stored as CHORE in the database; shown as Reminders.
@@ -28,7 +28,7 @@ export type Area = 'FOOD' | 'WATER' | 'MEDS' | 'BEAUTY' | 'WORKOUT' | 'WALK' | '
 export const AREAS: { id: Area; label: string }[] = [
   { id: 'FOOD', label: 'Food' },
   { id: 'WATER', label: 'Water' },
-  { id: 'MEDS', label: 'Meds & supplements' },
+  { id: 'MEDS', label: 'Meds and supplements' },
   { id: 'BEAUTY', label: 'Beauty' },
   { id: 'WORKOUT', label: 'Workout' },
   { id: 'WALK', label: 'Steps' },

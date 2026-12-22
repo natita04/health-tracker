@@ -19,6 +19,8 @@ const PART: Record<PartOfDay, { icon: IconName; label: string }> = {
   evening: { icon: 'moon', label: 'Evening' },
 }
 
+const PART_TONE: Record<PartOfDay, string> = { morning: 'butter', afternoon: 'peach', evening: 'lilac' }
+
 /** Saved meals, most eaten first (by name, in the loaded history), then most recently used. */
 function rankSaved(saved: SavedFood[], food: FoodEntry[]) {
   const uses = new Map<string, number>()
@@ -118,11 +120,25 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
       <DayHeader store={store} title="Food" date={date} setDate={setDate} />
 
       <section className="hero food-hero" aria-label="Totals for the day">
-        <Meter label="Calories" value={kcal} goal={goals.kcal} unit="kcal" tone="peach" overIsBad />
-        <Meter label="Protein" value={protein} goal={goals.protein} unit="g" tone="sage"
-          // Ideas are about the rest of today, so only on today.
-          onIdeas={store.foodReady && isToday && goals.protein - protein >= GAP_MIN ? () => setIdeasOpen(true) : undefined} />
-        <div className="food-macros"><span>Carbs <strong>{g1(carbs)} g</strong></span><span>Fat <strong>{g1(fat)} g</strong></span></div>
+        <div className="kcal-hero">
+          <span className="meter-label">Calories</span>
+          <span className="meter-num">{kcal.toLocaleString('en-US')}</span>
+          <span className="kcal-sub">
+            of {goals.kcal.toLocaleString('en-US')} kcal · {goals.kcal - kcal >= 0 ? `${(goals.kcal - kcal).toLocaleString('en-US')} left` : <span className="over">{(kcal - goals.kcal).toLocaleString('en-US')} over</span>}
+          </span>
+          <div className="bar tone-peach" role="progressbar" aria-label="Calories" aria-valuemin={0} aria-valuemax={goals.kcal} aria-valuenow={kcal}>
+            <span style={{ width: `${Math.min(100, (kcal / goals.kcal) * 100)}%` }} />
+          </div>
+        </div>
+        <div className="food-macros">
+          <span>Protein <strong>{g1(protein)}/{goals.protein} g</strong></span>
+          <span>Carbs <strong>{g1(carbs)} g</strong></span>
+          <span>Fat <strong>{g1(fat)} g</strong></span>
+        </div>
+        {/* Ideas are about the rest of today, so only on today. */}
+        {store.foodReady && isToday && goals.protein - protein >= GAP_MIN && (
+          <button className="hint-chip food-ideas" onClick={() => setIdeasOpen(true)}><Icon name="sparkle" size={14} />Get protein ideas</button>
+        )}
       </section>
 
       {!store.foodReady && (
@@ -143,17 +159,14 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
         ) : (
           entries.map((f) => (
             <div key={f.id} className="food-row">
-              <span className="part-icon" title={PART[partOfDay(f.created_at)].label}>
+              <span className={`part-icon tone-${PART_TONE[partOfDay(f.created_at)]}`} aria-hidden="true">
                 <Icon name={PART[partOfDay(f.created_at)].icon} />
-                <span className="sr-only">{PART[partOfDay(f.created_at)].label}</span>
               </span>
-              <button className="food-body food-edit" onClick={() => setEditing(f)}>
+              <button className="food-body food-edit" onClick={() => setEditing(f)} aria-label={`Edit ${f.name}`}>
                 <span className="food-name" dir="auto">{f.name}</span>
-                <span className="food-meta">{meta(f)}</span>
+                <span className="food-meta">{PART[partOfDay(f.created_at)].label} · {g1(f.protein)} g protein</span>
               </button>
-              <button className="icon-btn" aria-label={`Remove ${f.name}`} onClick={() => void store.removeFood(f.id)}>
-                <Icon name="x" />
-              </button>
+              <span className="food-kcal">{Math.round(f.kcal)}<small> kcal</small></span>
             </div>
           ))
         )}
@@ -451,30 +464,6 @@ function Stepper({ name, count, onAdd, onRemove }: { name: string; count: number
       <button aria-label={`Remove one ${name}`} onClick={onRemove}><Icon name="minus" /></button>
       <span className="stepper-count" aria-live="polite">{count}</span>
       <button aria-label={`Add another ${name}`} onClick={onAdd}><Icon name="plus" /></button>
-    </div>
-  )
-}
-
-function Meter({ label, value, goal, unit, tone, overIsBad, onIdeas }: {
-  label: string; value: number; goal: number; unit: string; tone: string; overIsBad?: boolean; onIdeas?: () => void
-}) {
-  const left = Math.round((goal - value) * 10) / 10
-  const status = left > 0 ? `${left} ${unit} to go` : left === 0 || !overIsBad ? 'Goal reached' : `${-left} ${unit} over`
-  return (
-    <div className="meter">
-      <div className="meter-top">
-        <span className="meter-label">{label}</span>
-        <span className="meter-right">
-          <span className={`meter-status ${left < 0 && overIsBad ? 'over' : ''}`}>{status}</span>
-          {onIdeas && (
-            <button className="hint-chip" onClick={onIdeas}><Icon name="sparkle" size={14} />Get ideas</button>
-          )}
-        </span>
-      </div>
-      <div><span className="meter-num">{value}</span><span className="hero-suffix">/ {goal} {unit}</span></div>
-      <div className={`bar tone-${tone}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={value}>
-        <span style={{ width: `${Math.min(100, (value / goal) * 100)}%` }} />
-      </div>
     </div>
   )
 }

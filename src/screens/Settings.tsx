@@ -9,7 +9,7 @@ import Plan, { GoalsCard, LETTER, ReminderDevice, TrackCard, WEEK } from './Plan
 export type MenuPage = 'hub' | 'track' | 'habits' | 'home' | 'goals' | 'walking' | 'workouts' | 'notifications'
 
 const TITLES: Record<MenuPage, string> = {
-  hub: 'Settings', track: 'What I track', habits: 'My habits', home: 'Home layout', goals: 'Water & food',
+  hub: 'Settings', track: 'What I track', habits: 'My habits', home: 'Home layout', goals: 'Water and food',
   walking: 'Steps', workouts: 'Workouts', notifications: 'Reminders',
 }
 
@@ -50,7 +50,7 @@ export default function Settings({ store, page, go, back }: { store: Store; page
           </Group>
           {(intakeOn || isOn(store, 'WALK') || isOn(store, 'WORKOUT')) && (
             <Group title="Goals">
-              {intakeOn && <Row icon="droplet" label="Water & food" onClick={() => go('goals')} />}
+              {intakeOn && <Row icon="droplet" label="Water and food" onClick={() => go('goals')} />}
               {isOn(store, 'WALK') && <Row icon="steps" label="Steps" hint={daysHint(store.activityDays.WALK)} onClick={() => go('walking')} />}
               {isOn(store, 'WORKOUT') && <Row icon="dumbbell" label="Workouts" hint={daysHint(store.activityDays.WORKOUT)} onClick={() => go('workouts')} />}
             </Group>
