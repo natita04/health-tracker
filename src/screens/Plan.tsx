@@ -94,12 +94,6 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
 export function TrackCard({ store }: { store: Store }) {
   return (
     <section className="section">
-      <div className="section-head">
-        <Badge name="sliders" />
-        <div>
-          <h2>What you track</h2>
-        </div>
-      </div>
       {AREAS.map((a) => {
         const on = isOn(store, a.id)
         return (
@@ -163,10 +157,12 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
 
   return (
     <section className="section">
-      <div className="section-head">
-        <Badge name={part === 'walk' ? 'steps' : 'droplet'} />
-        <div><h2>{part === 'walk' ? 'Walking goal' : 'Daily goals'}</h2></div>
-      </div>
+      {part === 'walk' && (
+        <div className="section-head">
+          <Badge name="steps" />
+          <div><h2>Daily goal</h2></div>
+        </div>
+      )}
       <div className="notify-body">
         {part === 'intake' && isOn(store, 'WATER') && (
           <label className="time-row goal-row">Water
