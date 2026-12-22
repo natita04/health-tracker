@@ -69,27 +69,11 @@ export default function Workouts({ store }: { store: Store }) {
           )}
           {rest.length > 0 && (
             <section className="section tone-plain">
-              <div className="section-head"><h2>{pinned.length ? 'Other' : 'My workouts'}</h2></div>
+              {pinned.length > 0 && <div className="section-head"><h2>Other</h2></div>}
               <ul className="wk-list">{rest.map(row)}</ul>
             </section>
           )}
         </>
-      )}
-
-      {w.ready && (
-        <section className="section tone-plain">
-          <div className="section-head"><h2>Music</h2></div>
-          <div className="wk-row">
-            <span className="wk-main static">
-              <span className="wk-name">Spotify</span>
-              <span className="wk-meta">{spotify.connected ? 'Connected. Controls show while you train.' : 'Control your music from the player.'}</span>
-            </span>
-            {spotify.connected
-              ? <button className="btn btn-muted" onClick={spotify.disconnect}>Disconnect</button>
-              : <button className="btn btn-ink" onClick={spotify.connect} disabled={store.isGuest}><Icon name="music" size={18} />Connect</button>}
-          </div>
-          {spotify.error && !spotify.connected && <p className="label pad">{spotify.error}</p>}
-        </section>
       )}
 
       {w.ready && <button className="fab" aria-label="New workout" onClick={() => setEditing('new')}><Icon name="plus" size={26} /></button>}
