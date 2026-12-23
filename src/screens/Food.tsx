@@ -21,6 +21,25 @@ const PART: Record<PartOfDay, { icon: IconName; label: string }> = {
 
 const PART_TONE: Record<PartOfDay, string> = { morning: 'butter', afternoon: 'peach', evening: 'lilac' }
 
+/** A progress ring for the hero, with its numbers inside. */
+function Ring({ label, value, goal, tone, big, sub }: { label: string; value: number; goal: number; tone: string; big: string; sub: ReactNode }) {
+  const size = 120, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r
+  const frac = goal > 0 ? Math.min(1, value / goal) : 0
+  return (
+    <div className={`ring tone-${tone}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={value}>
+      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+        {frac > 0 && <circle className="ring-fill" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} strokeDasharray={`${c * frac} ${c}`} />}
+      </svg>
+      <div className="ring-in">
+        <span className="ring-label">{label}</span>
+        <span className="ring-big">{big}</span>
+        <span className="ring-sub">{sub}</span>
+      </div>
+    </div>
+  )
+}
+
 /** Saved meals, most eaten first (by name, in the loaded history), then most recently used. */
 function rankSaved(saved: SavedFood[], food: FoodEntry[]) {
   const uses = new Map<string, number>()
@@ -120,18 +139,15 @@ export default function Food({ store, date, setDate }: { store: Store; date: str
       <DayHeader store={store} title="Food" date={date} setDate={setDate} />
 
       <section className="hero food-hero" aria-label="Totals for the day">
-        <div className="kcal-hero">
-          <span className="meter-label">Calories</span>
-          <span className="meter-num">{kcal.toLocaleString('en-US')}</span>
-          <span className="kcal-sub">
-            of {goals.kcal.toLocaleString('en-US')} kcal · {goals.kcal - kcal >= 0 ? `${(goals.kcal - kcal).toLocaleString('en-US')} left` : <span className="over">{(kcal - goals.kcal).toLocaleString('en-US')} over</span>}
-          </span>
-          <div className="bar tone-peach" role="progressbar" aria-label="Calories" aria-valuemin={0} aria-valuemax={goals.kcal} aria-valuenow={kcal}>
-            <span style={{ width: `${Math.min(100, (kcal / goals.kcal) * 100)}%` }} />
-          </div>
+        <div className="food-rings">
+          <Ring label="Calories" value={kcal} goal={goals.kcal} tone="peach"
+            big={kcal.toLocaleString('en-US')}
+            sub={goals.kcal - kcal >= 0 ? `${(goals.kcal - kcal).toLocaleString('en-US')} left` : <span className="over">{(kcal - goals.kcal).toLocaleString('en-US')} over</span>} />
+          <Ring label="Protein" value={protein} goal={goals.protein} tone="sage"
+            big={`${g1(protein)} g`}
+            sub={goals.protein - protein > 0 ? `${g1(Math.round((goals.protein - protein) * 10) / 10)} g to go` : 'Goal reached'} />
         </div>
         <div className="food-macros">
-          <span>Protein <strong>{g1(protein)}/{goals.protein} g</strong></span>
           <span>Carbs <strong>{g1(carbs)} g</strong></span>
           <span>Fat <strong>{g1(fat)} g</strong></span>
         </div>
@@ -244,7 +260,7 @@ function MyMealsSheet({ store, onClose }: { store: Store; onClose: () => void })
 }
 
 /** With a footer the sheet is a fixed 90% of the screen: the middle scrolls, the footer stays at the bottom. */
-function Sheet({ label, onClose, footer, children }: { label: string; onClose: () => void; footer?: ReactNode; children: ReactNode }) {
+export function Sheet({ label, onClose, footer, children }: { label: string; onClose: () => void; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className={`dialog ${footer ? 'sheet-tall' : 'stack'}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>

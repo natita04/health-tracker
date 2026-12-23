@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import type { Store } from '../store'
 import { Icon } from '../icons'
 import { Logo } from '../Logo'
 import { useOpenMenu } from '../menu'
-import { useWorkouts } from '../workouts/data'
+import type { Workouts as WorkoutsData } from '../workouts/data'
 import { buildTimeline, totalSeconds } from '../workouts/timeline'
 import { useSpotify } from '../workouts/spotify'
 import Player from '../workouts/Player'
@@ -14,9 +13,8 @@ const minutes = (plan: WorkoutPlan) => Math.max(1, Math.round(totalSeconds(build
 const countEx = (plan: WorkoutPlan) => plan.main.exercises.length
 
 /** Your workouts: manage them, and run them. */
-export default function Workouts({ store }: { store: Store }) {
+export default function Workouts({ w }: { w: WorkoutsData }) {
   const openMenu = useOpenMenu()
-  const w = useWorkouts(store.userId, store.isGuest)
   const spotify = useSpotify(true)
   const [editing, setEditing] = useState<Workout | 'new' | null>(null)
   const [running, setRunning] = useState<{ workout: Workout | null; name: string; plan: WorkoutPlan } | null>(null)

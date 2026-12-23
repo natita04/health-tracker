@@ -83,8 +83,8 @@ export function useStore(userId: string) {
   /** false until the food tables exist (see supabase/schema.sql) */
   const [foodReady, setFoodReady] = useState(true)
   const [foodGoals, setFoodGoalsState] = useState<FoodGoals>({ kcal: KCAL_GOAL, protein: PROTEIN_GOAL })
-  /** parts of the app turned off */
-  const [hidden, setHiddenState] = useState<Area[]>([])
+  // Everything is tracked: parts turned off in an older version (or skipped in setup) show anyway.
+  const hidden: Area[] = []
   const [waterGoal, setWaterGoalState] = useState(WATER_PORTIONS * WATER_PORTION_L)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -162,7 +162,6 @@ export function useStore(userId: string) {
       // Until these columns exist everything shows and nobody is sent to onboarding.
       const o = await supabase.from('user_settings').select('onboarded,hidden,water_goal_l,defaults_version').maybeSingle()
       if (!o.error) {
-        setHiddenState((o.data?.hidden ?? []) as Area[])
         if (o.data?.water_goal_l != null) setWaterGoalState(Number(o.data.water_goal_l))
         setNeedsOnboarding(!o.data?.onboarded && !((o.data?.defaults_version ?? 0) > 0))
       }
@@ -341,14 +340,6 @@ export function useStore(userId: string) {
     setFoodGoalsState(g)
   }
 
-  async function setHidden(area: Area, off: boolean) {
-    const next = off ? [...new Set([...hidden, area])] : hidden.filter((a) => a !== area)
-    const before = hidden
-    setHiddenState(next)
-    const { error } = await supabase.from('user_settings').upsert({ user_id: userId, hidden: next })
-    if (error) { setHiddenState(before); fail(error) }
-  }
-
   async function setWaterGoal(l: number) {
     const { error } = await supabase.from('user_settings').upsert({ user_id: userId, water_goal_l: l })
     if (error) return fail(error)
@@ -417,7 +408,7 @@ export function useStore(userId: string) {
   return {
     userId, isGuest: false, signOut: async (): Promise<void> => { await supabase.auth.signOut() },
     tasks: active, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady, moods, moodsReady, activityDays, goal, food, savedFoods, foodReady, foodGoals,
-    hidden, waterGoal, needsOnboarding, setHidden, setWaterGoal, finishOnboarding, restartOnboarding: () => setNeedsOnboarding(true),
+    hidden, waterGoal, needsOnboarding, setWaterGoal, finishOnboarding, restartOnboarding: () => setNeedsOnboarding(true),
     loading, error, clearError: () => setError(null), reload: load,
     toggle, setWater, setMood, setActivityDays, addThought, removeThought, setGoal, saveWeight, deleteWeight, saveTask, archiveTask, exportBackup,
     addFood, updateFood, removeFood, updateSavedFood, removeSavedFood, estimateFood, suggestFood, setFoodGoals,

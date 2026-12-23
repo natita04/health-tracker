@@ -4,13 +4,13 @@ import { Icon, type IconName } from '../icons'
 import { ALL_DAYS, isReminder } from '../types'
 import { readHomeView, saveHomeView, type HomeView } from '../prefs'
 import { useSpotify } from '../workouts/spotify'
-import Plan, { GoalsCard, LETTER, ReminderDevice, TrackCard, WEEK } from './Plan'
+import Plan, { GoalsCard, LETTER, ReminderDevice, WEEK } from './Plan'
 
-export type MenuPage = 'hub' | 'track' | 'habits' | 'home' | 'goals' | 'walking' | 'workouts' | 'notifications'
+export type MenuPage = 'hub' | 'habits' | 'home' | 'goals' | 'activity' | 'notifications'
 
 const TITLES: Record<MenuPage, string> = {
-  hub: 'Settings', track: 'What I track', habits: 'My habits', home: 'Home layout', goals: 'Water and food',
-  walking: 'Steps', workouts: 'Workouts', notifications: 'Reminders',
+  hub: 'Settings', habits: 'My habits', home: 'Home layout', goals: 'Water and food',
+  activity: 'Steps and workouts', notifications: 'Reminders',
 }
 
 const FULL: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' }
@@ -20,8 +20,8 @@ const daysHint = (mask: number | null) => { const n = countDays(mask); return n 
 
 /**
  * The menu: a hub of grouped rows, one page each.
- *   Your day        what shows on Habits: what you track, your habits, how they are grouped
- *   Goals & days    amounts and weekdays for water, food, walking and workouts
+ *   Plan            your habits and reminders
+ *   Goals           amounts and weekdays for water, food, steps and workouts
  *   Reminders       the device switch and your reminders, together
  *   Account         backup, setup, log out
  */
@@ -51,12 +51,10 @@ export default function Settings({ store, page, go, back }: { store: Store; page
           {(intakeOn || isOn(store, 'WALK') || isOn(store, 'WORKOUT')) && (
             <Group title="Goals">
               {intakeOn && <Row icon="droplet" label="Water and food" onClick={() => go('goals')} />}
-              {isOn(store, 'WALK') && <Row icon="steps" label="Steps" hint={daysHint(store.activityDays.WALK)} onClick={() => go('walking')} />}
-              {isOn(store, 'WORKOUT') && <Row icon="dumbbell" label="Workouts" hint={daysHint(store.activityDays.WORKOUT)} onClick={() => go('workouts')} />}
+              {(isOn(store, 'WALK') || isOn(store, 'WORKOUT')) && <Row icon="steps" label="Steps and workouts" onClick={() => go('activity')} />}
             </Group>
           )}
           <Group title="App">
-            <Row icon="sliders" label="What I track" onClick={() => go('track')} />
             <Row icon="layers" label="Home layout" hint={readHomeView() === 'time' ? 'By time' : 'By category'} onClick={() => go('home')} />
             <Row icon="download" label="Download backup"  onClick={() => void store.exportBackup()} action />
             <Row icon="sparkle" label="Run setup again" onClick={() => { back(); store.restartOnboarding() }} action />
@@ -65,17 +63,23 @@ export default function Settings({ store, page, go, back }: { store: Store; page
         </div>
       )}
 
-      {page === 'track' && <div className="settings stack-section fade"><TrackCard store={store} /></div>}
       {page === 'habits' && <div className="fade"><Plan store={store} mode="habits" /></div>}
       {page === 'home' && <div className="settings stack-section fade"><HomeLayout /></div>}
       {page === 'goals' && <div className="settings stack-section fade"><GoalsCard store={store} part="intake" /></div>}
-      {page === 'walking' && (
+      {page === 'activity' && (
         <div className="settings stack-section fade">
-          <GoalsCard store={store} part="walk" />
-          <DaysCard store={store} kind="WALK" />
+          {isOn(store, 'WALK') && <>
+            <h2 className="part-label settings-heading">Steps</h2>
+            <GoalsCard store={store} part="walk" />
+            <DaysCard store={store} kind="WALK" />
+          </>}
+          {isOn(store, 'WORKOUT') && <>
+            <h2 className="part-label settings-heading">Workouts</h2>
+            <DaysCard store={store} kind="WORKOUT" />
+            <SpotifyCard guest={store.isGuest} />
+          </>}
         </div>
       )}
-      {page === 'workouts' && <div className="settings stack-section fade"><DaysCard store={store} kind="WORKOUT" /><SpotifyCard guest={store.isGuest} /></div>}
       {page === 'notifications' && (
         <div className="fade stack-section">
           <div className="settings">

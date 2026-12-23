@@ -107,7 +107,7 @@ export function useDemoStore(onExit: () => void): Store {
   const [food, setFood] = useState(initial.food)
   const [savedFoods, setSavedFoods] = useState(initial.savedFoods)
   const [foodGoals, setFoodGoals] = useState<FoodGoals>({ kcal: KCAL_GOAL, protein: PROTEIN_GOAL })
-  const [hidden, setHidden] = useState<Area[]>([])
+  const hidden: Area[] = []
   const [waterGoal, setWaterGoal] = useState(WATER_PORTIONS * WATER_PORTION_L)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
   const visible = tasks
@@ -126,11 +126,9 @@ export function useDemoStore(onExit: () => void): Store {
     signOut: async () => onExit(),
     tasks: visible, allTasks: tasks.filter((t) => !t.archived), done, weights, thoughts, thoughtsReady: true, moods, moodsReady: true, activityDays, goal, food, savedFoods, foodReady: true, foodGoals,
     hidden, waterGoal, needsOnboarding,
-    setHidden: async (a, off) => setHidden((p) => (off ? [...new Set([...p, a])] : p.filter((x) => x !== a))),
     setWaterGoal: async (l) => setWaterGoal(l),
     finishOnboarding: async (o) => {
       setTasks((p) => [...p.filter((t) => !o.tasks.some((n) => n.id === t.id)), ...o.tasks])
-      setHidden(o.hidden)
       if (o.food) setFoodGoals(o.food)
       if (o.waterGoal) setWaterGoal(o.waterGoal)
       if (o.goalKg !== undefined) setGoalState(o.goalKg)
