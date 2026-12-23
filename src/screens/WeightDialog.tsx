@@ -29,7 +29,7 @@ export default function WeightDialog({ initial, onClose, onSave, pickDate, title
           <label>Date<input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></label>
         )}
         <label>{label}
-          <input autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. 62.4" />
+          <input autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <div className="dialog-actions">
           <button className="btn btn-ink" disabled={!valid}>Save</button>

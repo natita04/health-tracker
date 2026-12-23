@@ -132,7 +132,7 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
             )}
             <button className="round-btn" onClick={onClose} aria-label="Close"><Icon name="x" size={20} /></button>
           </div>
-          <label>Name<input value={name} autoFocus={!workout} placeholder="e.g. Lower body" onChange={(e) => setName(e.target.value)} /></label>
+          <label>Name<input value={name} autoFocus={!workout} onChange={(e) => setName(e.target.value)} /></label>
           <div className="wk-timeline" aria-hidden="true">
             {SECTIONS.map((k) => {
               const t = secTotal(k)

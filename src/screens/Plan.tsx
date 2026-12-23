@@ -230,25 +230,6 @@ export function ReminderDevice({ store, empty }: { store: Store; empty: boolean 
   )
 }
 
-const PLACEHOLDER: Record<Category, string> = {
-  WEIGH: 'e.g. Weigh yourself',
-  WALK: 'e.g. Walk 10,000 steps',
-  WATER: 'e.g. Drink 4 L of water',
-  WORKOUT: 'e.g. Leg day',
-  MEDS: 'e.g. Vitamin D',
-  BEAUTY: 'e.g. Face mask',
-  LIFESTYLE: 'e.g. Read 10 minutes',
-  CHORE: 'e.g. Take out the trash',
-}
-
-const INSTRUCTIONS_HINT: Partial<Record<Category, string>> = {
-  MEDS: 'e.g. With food, keep away from coffee',
-  BEAUTY: 'e.g. Wash, toner, moisturiser, sunscreen',
-  LIFESTYLE: 'e.g. Any book, no phone',
-  WORKOUT: 'e.g. 3 rounds, rest 1 min between',
-  CHORE: 'Shows in the notification',
-}
-
 type When = 'any' | PartOfDay | 'time'
 const WHEN: { id: When; label: string }[] = [{ id: 'any', label: 'Any time' }, ...PARTS, { id: 'time', label: 'At a set time' }]
 
@@ -270,7 +251,6 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   // Repeat on weekdays, or every N days counted from the start date.
   const [byInterval, setByInterval] = useState(Boolean(task.every_days))
   const [every, setEvery] = useState(task.every_days?.toString() ?? '2')
-  const [duration, setDuration] = useState(task.duration_min?.toString() ?? '')
   const [time, setTime] = useState(task.time_minutes != null ? formatTime(task.time_minutes) : '')
   // Exact time, a rough part of the day, or no timing at all.
   const [notify, setNotify] = useState(Boolean(task.notify) && task.time_minutes != null)
@@ -312,7 +292,7 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
       day_part: !reminder && when !== 'time' && when !== 'any' ? when : task.day_part ? null : undefined,
       // Left undefined (not sent) for weekday items that never had an interval.
       every_days: byInterval ? Number(every) : task.every_days ? null : undefined,
-      duration_min: !reminder && category !== 'WALK' && duration ? Number(duration) : null,
+      duration_min: !reminder && category !== 'WALK' ? task.duration_min ?? null : null,
       time_minutes: timed ? parseTime(time) : null,
       videos: vids.length ? vids : null,
       // Every N days needs a day to count from: today when no start date is set.
@@ -357,14 +337,12 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
           </>
         ) : (
           <label>Name
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus={isNew}
-              placeholder={PLACEHOLDER[category]} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus={isNew} />
           </label>
         )}
 
         <label>Instructions
-          <textarea rows={2} value={details} onChange={(e) => setDetails(e.target.value)}
-            placeholder={`optional, ${INSTRUCTIONS_HINT[category] ?? 'anything to remember'}`} />
+          <textarea rows={2} value={details} onChange={(e) => setDetails(e.target.value)} />
         </label>
 
         {!reminder && (
@@ -374,15 +352,10 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
             </select>
           </label>
         )}
-        {(reminder || when === 'time' || (!reminder && category !== 'WALK')) && (
-          <div className="row gap">
-            {(reminder || when === 'time') && (
-              <label className="grow">{reminder ? 'Notify at' : 'Time'}
-                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
-              </label>
-            )}
-            {!reminder && category !== 'WALK' && <label className="grow">How long (min)<input inputMode="numeric" value={duration} placeholder="optional" onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
-          </div>
+        {(reminder || when === 'time') && (
+          <label>{reminder ? 'Notify at' : 'Time'}
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
+          </label>
         )}
         {reminder && <span className="muted small">Reminders don't show in the app, they just send you a notification on these days at this time.</span>}
 
@@ -435,11 +408,11 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         {isWorkout && (
           <>
             <label>Videos (one per line: Title | link)
-              <textarea rows={3} value={videos} onChange={(e) => setVideos(e.target.value)} placeholder="Leg day | https://youtube.com/..." />
+              <textarea rows={3} value={videos} onChange={(e) => setVideos(e.target.value)} />
             </label>
             <span className="muted small">Ideas: <a href={MORE_WORKOUTS_URL} target="_blank" rel="noreferrer">Heather Robertson's videos</a></span>
             <label>Exercise list (one per line, "# " for a heading)
-              <textarea rows={5} value={steps} onChange={(e) => setSteps(e.target.value)} placeholder="optional" />
+              <textarea rows={5} value={steps} onChange={(e) => setSteps(e.target.value)} />
             </label>
           </>
         )}
