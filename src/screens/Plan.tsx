@@ -247,7 +247,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [title, setTitle] = useState(task.title)
   const [details, setDetails] = useState(task.details)
   // A new item starts with no category: picking one is the first step and shapes the rest of the form.
-  const [category, setCategory] = useState<Category | null>(isNew ? null : task.category)
+  // With only one kind to choose (the Reminders page), it is picked already.
+  const [category, setCategory] = useState<Category | null>(!isNew ? task.category : categories.length === 1 ? categories[0].id : null)
   const [days, setDays] = useState(task.days_mask)
   // Repeat on weekdays, or every N days counted from the start date.
   const [byInterval, setByInterval] = useState(Boolean(task.every_days))
@@ -260,6 +261,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [videos, setVideos] = useState((task.videos ?? []).map((v) => `${v.title} | ${v.url}`).join('\n'))
   const [start, setStart] = useState(task.start_date ?? '')
   const [end, setEnd] = useState(task.end_date ?? '')
+  // Start and end dates are tucked behind a checkbox, open only when the item has one.
+  const [dated, setDated] = useState(Boolean(task.start_date || task.end_date))
   const [steps, setSteps] = useState((task.steps ?? []).join('\n'))
   // Steps items are a goal in steps or minutes; the name is made from it.
   const parsed = parseStepsTitle(task.title)
@@ -305,16 +308,19 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   return (
     <div className="overlay" onClick={onClose}>
       <form className="dialog stack" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (valid) save() }}>
-        <h2>{category === 'CHORE' ? (isNew ? 'New reminder' : 'Edit reminder') : isNew ? 'New item' : 'Edit item'}</h2>
-
-        {categories.length > 1 && <span className="label">{isNew && !category ? 'What kind of item?' : 'Category'}</span>}
-        <div className="chips" hidden={categories.length <= 1}>
-          {categories.map((c) => (
-            <button type="button" key={c.id} className={category === c.id ? 'chip on' : 'chip'} onClick={() => setCategory(c.id)}>
-              <Icon name={CAT_STYLE[c.id].icon} size={16} />{c.label}
-            </button>
-          ))}
+        <div className="row">
+          <h2 className="grow">{category === 'CHORE' ? (isNew ? 'New reminder' : 'Edit reminder') : isNew ? 'New item' : 'Edit item'}</h2>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
         </div>
+
+        {categories.length > 1 && (
+          <label>{isNew && !category ? 'What kind of item?' : 'Category'}
+            <select className="field" value={category ?? ''} onChange={(e) => setCategory(e.target.value as Category)}>
+              {!category && <option value="" disabled>Choose one</option>}
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
 
         {category === 'WEIGH' && <span className="muted small">The days you step on the scale. It ticks itself off when you log your weight in the Weight tab.</span>}
 
@@ -345,30 +351,22 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         </label>
 
         {!reminder && (
-          <>
-            <span className="label">When</span>
-            <div className="chips">
-              {WHEN.map((w) => (
-                <button type="button" key={w.id} aria-pressed={when === w.id} className={when === w.id ? 'chip on' : 'chip'} onClick={() => setWhen(w.id)}>{w.label}</button>
-              ))}
-            </div>
-          </>
-        )}
-        {!reminder && (
-          <label className="check-line">
-            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            <span className="check-text"><Icon name="bell" size={16} />Send me a notification</span>
+          <label>When
+            <select className="field" value={when} onChange={(e) => setWhen(e.target.value as When)}>
+              {WHEN.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
+            </select>
           </label>
         )}
-        <div className="row gap">
-          {timed && (
-            <label className="grow">{reminder || (notify && when !== 'time') ? 'Notify at' : 'Time'}
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
-            </label>
-          )}
-          {!reminder && category !== 'WALK' && <label className="grow">How long (min)<input inputMode="numeric" value={duration} placeholder="optional" onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
-          {!timed && <span className="grow" />}
-        </div>
+        {(reminder || when === 'time' || (!reminder && category !== 'WALK')) && (
+          <div className="row gap">
+            {(reminder || when === 'time') && (
+              <label className="grow">{reminder ? 'Notify at' : 'Time'}
+                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
+              </label>
+            )}
+            {!reminder && category !== 'WALK' && <label className="grow">How long (min)<input inputMode="numeric" value={duration} placeholder="optional" onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
+          </div>
+        )}
         {reminder && <span className="muted small">Reminders don't show in the app, they just send you a notification on these days at this time.</span>}
 
         <span className="label">Repeat</span>
@@ -394,10 +392,29 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
           </div>
         )}
 
-        <div className="row gap">
-          <label className="grow">Starts<input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="grow">Ends<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        </div>
+        {!reminder && (
+          <label className="check-line">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            <span className="check-text"><Icon name="bell" size={16} />Send me a notification</span>
+          </label>
+        )}
+        {/* With an exact time set above, the notification goes off then; otherwise it needs its own time. */}
+        {!reminder && notify && when !== 'time' && (
+          <label>Notify at
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
+          </label>
+        )}
+
+        <label className="check-line">
+          <input type="checkbox" checked={dated} onChange={(e) => { setDated(e.target.checked); if (!e.target.checked) { setStart(''); setEnd('') } }} />
+          <span className="check-text"><Icon name="calendar" size={16} />Add start/end dates</span>
+        </label>
+        {dated && (
+          <div className="row gap date-pair">
+            <DateField label="Starts" value={start} onChange={setStart} />
+            <DateField label="Ends" value={end} onChange={setEnd} />
+          </div>
+        )}
         {isWorkout && (
           <>
             <label>Videos (one per line: Title | link)
@@ -411,17 +428,25 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         )}
         </>}
 
-        <div className="row end">
+        <div className="dialog-actions">
+          <button className="btn btn-ink" disabled={!valid}>Save</button>
           {!isNew && (
-            <button type="button" className="btn btn-danger" onClick={() => { if (confirm(`Remove "${task.title}" from your plan? Its history is kept.`)) onRemove() }}>
+            <button type="button" className="btn btn-muted btn-remove" onClick={() => { if (confirm(`Remove "${task.title}" from your plan? Its history is kept.`)) onRemove() }}>
               Remove
             </button>
           )}
-          <span className="grow" />
-          <button type="button" className="btn btn-muted" onClick={onClose}>Cancel</button>
-          <button className="btn btn-ink" disabled={!valid}>Save</button>
         </div>
       </form>
     </div>
+  )
+}
+
+/** A date input with a Clear button once it has a date. */
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="grow">
+      <span className="date-label">{label}{value && <button type="button" className="link-btn" onClick={(e) => { e.preventDefault(); onChange('') }}>Clear</button>}</span>
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
   )
 }
