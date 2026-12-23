@@ -1155,7 +1155,8 @@ body:has(.nav)::after {
 .food-name:dir(rtl) { font-family: 'Rubik', system-ui, sans-serif; font-weight: 400; }
 
 /* steps and workout side by side: the number on its own line, the unit under it, so both tiles line up */
-.tile-pair .tile-amount strong { display: block; }
+.tile-pair .tile-amount { white-space: nowrap; }
+.tile-pair .tile-amount strong { font: inherit; color: inherit; letter-spacing: normal; }
 
 /* edit item dialog: dropdowns, optional dates, full-width Save */
 .dialog select.field { appearance: none; -webkit-appearance: none; padding-right: 44px; cursor: pointer;
