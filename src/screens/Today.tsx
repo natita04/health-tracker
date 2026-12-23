@@ -222,15 +222,19 @@ function WaterTile({ task, date, done, goal, onSet }: { task: Task; date: string
 
 /** Workout tile, like steps: icon, name and length, and a check. */
 function WorkoutTile({ task, done, onToggle }: { task: Task; done: boolean; onToggle: () => void }) {
-  // The length, set like the steps goal: the item's minutes, or a length in its note ("45 minutes").
-  const t = /(\d+)\s*(min(?:utes?)?)\b/i.exec(task.details)
-  const m = task.duration_min ? ['', String(task.duration_min), 'min'] : t ? [t[0], t[1], t[2]] : null
+  // The length, set like the steps goal: the item's minutes, else a length in its name or note
+  // ("45 minutes", "45 mins", "45m", "45 דקות").
+  const LEN = /(\d+)\s*(?:minutes?|mins?|m|דקות|דק['׳]?)(?![a-z])/i
+  const inTitle = LEN.exec(task.title)
+  const min = task.duration_min ?? Number((inTitle ?? LEN.exec(task.details))?.[1] ?? 0)
+  // A length in the name moves to the big line: "Pilates 45 minutes" -> Pilates / 45 min.
+  const title = inTitle ? task.title.replace(inTitle[0], '').replace(/\s*[·,\-–]\s*$|^\s*[·,\-–]\s*/g, '').trim() || 'Workout' : task.title
   return (
     <section className={`tile tone-${CAT_STYLE.WORKOUT.tone} small-tile ${done ? 'is-done' : ''}`}>
       <Badge name="dumbbell" />
       <div className="tile-main">
-        <h3>{task.title}</h3>
-        <p className="tile-amount">{m ? <><strong>{m[1]}</strong> {m[2]}</> : task.details || 'Done for today?'}</p>
+        <h3>{title}</h3>
+        <p className="tile-amount">{min ? <><strong>{min}</strong> min</> : task.details || 'Done for today?'}</p>
       </div>
       <button className={`check check-round ${done ? 'on' : ''}`} aria-pressed={done} aria-label={`${task.title} done`} onClick={onToggle}>
         {done && <Icon name="tick" size={18} strokeWidth={3} />}

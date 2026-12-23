@@ -47,13 +47,9 @@ function Section({ kind, cfg, onChange, library, prep }: {
       {prep && <Stepper label="Get ready" value={prep.value} min={0} max={600} seconds onChange={prep.onChange} />}
       <div className="row">
         <h3 className="grow">{SECTION_LABELS[kind]}</h3>
-        {cfg.enabled && <span className="label">{formatTime(total)}</span>}
-        <button type="button" className={`chip ${cfg.enabled ? 'on' : ''}`} aria-pressed={cfg.enabled} onClick={() => set({ enabled: !cfg.enabled })}>
-          {cfg.enabled ? 'On' : 'Off'}
-        </button>
+        <span className="label">{formatTime(total)}</span>
       </div>
-      {cfg.enabled && (
-        <>
+      <>
           <Stepper label="Rounds" value={cfg.reps} min={1} max={200} onChange={(reps) => set({ reps })} />
           <Stepper label="Work" value={cfg.workSeconds} min={5} max={3600} seconds onChange={(workSeconds) => set({ workSeconds })} />
           <Stepper label="Rest" value={cfg.restSeconds} min={0} max={3600} seconds onChange={(restSeconds) => set({ restSeconds })} />
@@ -80,8 +76,7 @@ function Section({ kind, cfg, onChange, library, prep }: {
             <p className="label">Goes through the list {Math.round((cfg.reps / names) * 10) / 10} {cfg.reps === names ? 'time' : 'times'} over {cfg.reps} rounds.</p>
           )}
           {names > cfg.reps && <p className="label">{names - cfg.reps} exercises won’t be reached: add rounds.</p>}
-        </>
-      )}
+      </>
     </section>
   )
 }
@@ -140,7 +135,7 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
           <label>Name<input value={name} autoFocus={!workout} placeholder="e.g. Lower body" onChange={(e) => setName(e.target.value)} /></label>
           <div className="wk-timeline" aria-hidden="true">
             {SECTIONS.map((k) => {
-              const t = plan[k].enabled ? secTotal(k) : 0
+              const t = secTotal(k)
               return t > 0 ? <span key={k} className={`seg seg-${k} ${tab === k ? 'on' : ''}`} style={{ flexGrow: t }} /> : null
             })}
           </div>
@@ -148,7 +143,7 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
             {SECTIONS.map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={`wk-tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>
                 <span>{SECTION_LABELS[k]}</span>
-                <small>{plan[k].enabled ? formatTime(secTotal(k)) : 'Off'}</small>
+                <small>{formatTime(secTotal(k))}</small>
               </button>
             ))}
           </div>

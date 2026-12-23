@@ -86,7 +86,8 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
 }
 
 /** Daily water, calorie and protein goals in one card; each field saves when you leave it. */
-export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'walk' }) {
+/** Water and food goals, as setting rows grouped like My habits. */
+export function GoalsCard({ store }: { store: Store }) {
   const [water, setWater] = useState(String(store.waterGoal))
   const litres = Number(water.replace(',', '.'))
   const waterOk = litres >= 0.5 && litres <= 8
@@ -96,24 +97,6 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
     const l = Math.round(litres * 2) / 2 // the tile counts in 0.5 L glasses
     setWater(String(l))
     if (l !== store.waterGoal) void store.setWaterGoal(l)
-  }
-
-  const walk = store.tasks.find((t) => t.category === 'WALK' && !t.archived)
-  const walkParsed = walk ? parseStepsTitle(walk.title) : null
-  const [stepUnit, setStepUnit] = useState<StepUnit>(walkParsed?.unit ?? 'steps')
-  const [stepGoal, setStepGoal] = useState(String(walkParsed?.n ?? 10000))
-  const stepOk = Number(stepGoal) >= 1
-  function saveSteps(unit: StepUnit, text: string) {
-    const n = Math.round(Number(text))
-    if (!walk || !(n >= 1)) return
-    const title = stepsTitle(unit, n)
-    setStepGoal(String(n))
-    if (title !== walk.title) void store.saveTask({ ...walk, title })
-  }
-  function pickUnit(unit: StepUnit) {
-    if (unit === stepUnit) return
-    const n = unit === 'steps' ? '10000' : '45'
-    setStepUnit(unit); setStepGoal(n); saveSteps(unit, n)
   }
 
   const [kcal, setKcal] = useState(String(store.foodGoals.kcal))
@@ -132,38 +115,72 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
   }
 
   return (
-    <section className="section">
-      <div className="notify-body">
-        {part === 'intake' && isOn(store, 'WATER') && (
-          <label className="time-row goal-row">Water
-            <input inputMode="decimal" value={water} className={waterOk ? '' : 'invalid'}
-              onChange={(e) => setWater(e.target.value)} onBlur={saveWater} />
-            <span>L</span>
-          </label>
-        )}
-        {part === 'walk' && walk && (
-          <label className="time-row goal-row steps-row">Goal
-            <input inputMode="numeric" value={stepGoal} className={stepOk ? '' : 'invalid'}
-              onChange={(e) => setStepGoal(e.target.value.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveSteps(stepUnit, stepGoal)} />
-            <button type="button" className="unit-btn" aria-label={`Counting ${stepUnit === 'steps' ? 'steps' : 'minutes'}, tap to switch`}
-              onClick={() => pickUnit(stepUnit === 'steps' ? 'min' : 'steps')}>{stepUnit === 'steps' ? 'steps' : 'min'}</button>
-          </label>
-        )}
-        {part === 'intake' && isOn(store, 'FOOD') && <>
-        <label className="time-row goal-row">Calories, at most
-          <input inputMode="numeric" value={kcal} className={kcalOk ? '' : 'invalid'}
-            onChange={(e) => setKcal(e.target.value)} onBlur={save} />
-          <span>kcal</span>
-        </label>
-        <label className="time-row goal-row">Protein, at least
-          <input inputMode="decimal" value={protein} className={proteinOk ? '' : 'invalid'}
-            onChange={(e) => setProtein(e.target.value)} onBlur={save} />
-          <span>g</span>
-        </label>
-        </>}
-        {msg && <p className="empty-line" role="status">{msg}</p>}
+    <>
+      {isOn(store, 'WATER') && (
+        <section className="section">
+          <h2 className="menu-group-title">Water</h2>
+          <SetInput label="Daily goal" unit="L" inputMode="decimal" value={water} ok={waterOk} onChange={setWater} onBlur={saveWater} />
+        </section>
+      )}
+      {isOn(store, 'FOOD') && (
+        <section className="section">
+          <h2 className="menu-group-title">Food</h2>
+          <SetInput label="Calories, at most" unit="kcal" inputMode="numeric" value={kcal} ok={kcalOk} onChange={setKcal} onBlur={save} />
+          <SetInput label="Protein, at least" unit="g" inputMode="decimal" value={protein} ok={proteinOk} onChange={setProtein} onBlur={save} />
+          {msg && <p className="empty-line" role="status">{msg}</p>}
+        </section>
+      )}
+    </>
+  )
+}
+
+/** A setting row: label on the left, a short number field and its unit on the right. */
+function SetInput({ label, unit, value, ok, inputMode, onChange, onBlur }: {
+  label: string; unit: string; value: string; ok: boolean; inputMode: 'numeric' | 'decimal'; onChange: (v: string) => void; onBlur: () => void
+}) {
+  return (
+    <label className="set-row">
+      <span className="set-label">{label}</span>
+      <span className="set-input">
+        <input inputMode={inputMode} value={value} className={ok ? '' : 'invalid'} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+        <span>{unit}</span>
+      </span>
+    </label>
+  )
+}
+
+/** The steps goal as two setting rows: what to count (steps or minutes), then how many a day. */
+export function StepsGoalRows({ store }: { store: Store }) {
+  const walk = store.tasks.find((t) => t.category === 'WALK' && !t.archived)
+  const parsed = walk ? parseStepsTitle(walk.title) : null
+  const [unit, setUnit] = useState<StepUnit>(parsed?.unit ?? 'steps')
+  const [goal, setGoal] = useState(String(parsed?.n ?? 10000))
+  const ok = Number(goal) >= 1
+  if (!walk) return null
+  const saveGoal = (u: StepUnit, text: string) => {
+    const n = Math.round(Number(text))
+    if (!(n >= 1)) return
+    setGoal(String(n))
+    const title = stepsTitle(u, n)
+    if (title !== walk.title) void store.saveTask({ ...walk, title })
+  }
+  const pick = (u: StepUnit) => {
+    if (u === unit) return
+    const n = u === 'steps' ? '10000' : '45'
+    setUnit(u); setGoal(n); saveGoal(u, n)
+  }
+  return (
+    <>
+      <div className="set-row">
+        <span className="set-label">Count by</span>
+        <div className="segmented segmented-2 set-seg" role="group" aria-label="Count by">
+          <button type="button" aria-pressed={unit === 'steps'} onClick={() => pick('steps')}>Steps</button>
+          <button type="button" aria-pressed={unit === 'min'} onClick={() => pick('min')}>Minutes</button>
+        </div>
       </div>
-    </section>
+      <SetInput label="Daily goal" unit={unit === 'steps' ? 'steps' : 'min'} inputMode="numeric" value={goal} ok={ok}
+        onChange={(v) => setGoal(v.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveGoal(unit, goal)} />
+    </>
   )
 }
 
@@ -247,7 +264,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [title, setTitle] = useState(task.title)
   const [details, setDetails] = useState(task.details)
   // A new item starts with no category: picking one is the first step and shapes the rest of the form.
-  const [category, setCategory] = useState<Category | null>(isNew ? null : task.category)
+  // With only one kind to choose (the Reminders page), it is picked already.
+  const [category, setCategory] = useState<Category | null>(!isNew ? task.category : categories.length === 1 ? categories[0].id : null)
   const [days, setDays] = useState(task.days_mask)
   // Repeat on weekdays, or every N days counted from the start date.
   const [byInterval, setByInterval] = useState(Boolean(task.every_days))
@@ -260,6 +278,8 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   const [videos, setVideos] = useState((task.videos ?? []).map((v) => `${v.title} | ${v.url}`).join('\n'))
   const [start, setStart] = useState(task.start_date ?? '')
   const [end, setEnd] = useState(task.end_date ?? '')
+  // Start and end dates are tucked behind a checkbox, open only when the item has one.
+  const [dated, setDated] = useState(Boolean(task.start_date || task.end_date))
   const [steps, setSteps] = useState((task.steps ?? []).join('\n'))
   // Steps items are a goal in steps or minutes; the name is made from it.
   const parsed = parseStepsTitle(task.title)
@@ -305,16 +325,19 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   return (
     <div className="overlay" onClick={onClose}>
       <form className="dialog stack" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (valid) save() }}>
-        <h2>{category === 'CHORE' ? (isNew ? 'New reminder' : 'Edit reminder') : isNew ? 'New item' : 'Edit item'}</h2>
-
-        {categories.length > 1 && <span className="label">{isNew && !category ? 'What kind of item?' : 'Category'}</span>}
-        <div className="chips" hidden={categories.length <= 1}>
-          {categories.map((c) => (
-            <button type="button" key={c.id} className={category === c.id ? 'chip on' : 'chip'} onClick={() => setCategory(c.id)}>
-              <Icon name={CAT_STYLE[c.id].icon} size={16} />{c.label}
-            </button>
-          ))}
+        <div className="row">
+          <h2 className="grow">{category === 'CHORE' ? (isNew ? 'New reminder' : 'Edit reminder') : isNew ? 'New item' : 'Edit item'}</h2>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
         </div>
+
+        {categories.length > 1 && (
+          <label>{isNew && !category ? 'What kind of item?' : 'Category'}
+            <select className="field" value={category ?? ''} onChange={(e) => setCategory(e.target.value as Category)}>
+              {!category && <option value="" disabled>Choose one</option>}
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
 
         {category === 'WEIGH' && <span className="muted small">The days you step on the scale. It ticks itself off when you log your weight in the Weight tab.</span>}
 
@@ -345,30 +368,22 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         </label>
 
         {!reminder && (
-          <>
-            <span className="label">When</span>
-            <div className="chips">
-              {WHEN.map((w) => (
-                <button type="button" key={w.id} aria-pressed={when === w.id} className={when === w.id ? 'chip on' : 'chip'} onClick={() => setWhen(w.id)}>{w.label}</button>
-              ))}
-            </div>
-          </>
-        )}
-        {!reminder && (
-          <label className="check-line">
-            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            <span className="check-text"><Icon name="bell" size={16} />Send me a notification</span>
+          <label>When
+            <select className="field" value={when} onChange={(e) => setWhen(e.target.value as When)}>
+              {WHEN.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
+            </select>
           </label>
         )}
-        <div className="row gap">
-          {timed && (
-            <label className="grow">{reminder || (notify && when !== 'time') ? 'Notify at' : 'Time'}
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
-            </label>
-          )}
-          {!reminder && category !== 'WALK' && <label className="grow">How long (min)<input inputMode="numeric" value={duration} placeholder="optional" onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
-          {!timed && <span className="grow" />}
-        </div>
+        {(reminder || when === 'time' || (!reminder && category !== 'WALK')) && (
+          <div className="row gap">
+            {(reminder || when === 'time') && (
+              <label className="grow">{reminder ? 'Notify at' : 'Time'}
+                <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
+              </label>
+            )}
+            {!reminder && category !== 'WALK' && <label className="grow">How long (min)<input inputMode="numeric" value={duration} placeholder="optional" onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>}
+          </div>
+        )}
         {reminder && <span className="muted small">Reminders don't show in the app, they just send you a notification on these days at this time.</span>}
 
         <span className="label">Repeat</span>
@@ -394,10 +409,29 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
           </div>
         )}
 
-        <div className="row gap">
-          <label className="grow">Starts<input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="grow">Ends<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        </div>
+        {!reminder && (
+          <label className="check-line">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            <span className="check-text"><Icon name="bell" size={16} />Send me a notification</span>
+          </label>
+        )}
+        {/* With an exact time set above, the notification goes off then; otherwise it needs its own time. */}
+        {!reminder && notify && when !== 'time' && (
+          <label>Notify at
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} />
+          </label>
+        )}
+
+        <label className="check-line">
+          <input type="checkbox" checked={dated} onChange={(e) => { setDated(e.target.checked); if (!e.target.checked) { setStart(''); setEnd('') } }} />
+          <span className="check-text"><Icon name="calendar" size={16} />Add start/end dates</span>
+        </label>
+        {dated && (
+          <div className="row gap date-pair">
+            <DateField label="Starts" value={start} onChange={setStart} />
+            <DateField label="Ends" value={end} onChange={setEnd} />
+          </div>
+        )}
         {isWorkout && (
           <>
             <label>Videos (one per line: Title | link)
@@ -411,17 +445,25 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         )}
         </>}
 
-        <div className="row end">
+        <div className="dialog-actions">
+          <button className="btn btn-ink" disabled={!valid}>Save</button>
           {!isNew && (
-            <button type="button" className="btn btn-danger" onClick={() => { if (confirm(`Remove "${task.title}" from your plan? Its history is kept.`)) onRemove() }}>
+            <button type="button" className="btn btn-muted btn-remove" onClick={() => { if (confirm(`Remove "${task.title}" from your plan? Its history is kept.`)) onRemove() }}>
               Remove
             </button>
           )}
-          <span className="grow" />
-          <button type="button" className="btn btn-muted" onClick={onClose}>Cancel</button>
-          <button className="btn btn-ink" disabled={!valid}>Save</button>
         </div>
       </form>
     </div>
+  )
+}
+
+/** A date input with a Clear button once it has a date. */
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="grow">
+      <span className="date-label">{label}{value && <button type="button" className="link-btn" onClick={(e) => { e.preventDefault(); onChange('') }}>Clear</button>}</span>
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
   )
 }

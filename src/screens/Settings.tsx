@@ -4,7 +4,7 @@ import { Icon, type IconName } from '../icons'
 import { ALL_DAYS, isReminder } from '../types'
 import { readHomeView, saveHomeView, type HomeView } from '../prefs'
 import { useSpotify } from '../workouts/spotify'
-import Plan, { GoalsCard, LETTER, ReminderDevice, WEEK } from './Plan'
+import Plan, { GoalsCard, LETTER, ReminderDevice, StepsGoalRows, WEEK } from './Plan'
 
 export type MenuPage = 'hub' | 'habits' | 'home' | 'goals' | 'activity' | 'notifications'
 
@@ -65,19 +65,23 @@ export default function Settings({ store, page, go, back }: { store: Store; page
 
       {page === 'habits' && <div className="fade"><Plan store={store} mode="habits" /></div>}
       {page === 'home' && <div className="settings stack-section fade"><HomeLayout /></div>}
-      {page === 'goals' && <div className="settings stack-section fade"><GoalsCard store={store} part="intake" /></div>}
+      {page === 'goals' && <div className="settings stack-section fade"><GoalsCard store={store} /></div>}
       {page === 'activity' && (
         <div className="settings stack-section fade">
-          {isOn(store, 'WALK') && <>
-            <h2 className="part-label settings-heading">Steps</h2>
-            <GoalsCard store={store} part="walk" />
-            <DaysCard store={store} kind="WALK" />
-          </>}
-          {isOn(store, 'WORKOUT') && <>
-            <h2 className="part-label settings-heading">Workouts</h2>
-            <DaysCard store={store} kind="WORKOUT" />
-            <SpotifyCard guest={store.isGuest} />
-          </>}
+          {isOn(store, 'WALK') && (
+            <section className="section">
+              <h2 className="menu-group-title">Steps</h2>
+              <StepsGoalRows store={store} />
+              <DaysRow store={store} kind="WALK" />
+            </section>
+          )}
+          {isOn(store, 'WORKOUT') && (
+            <section className="section">
+              <h2 className="menu-group-title">Workouts</h2>
+              <DaysRow store={store} kind="WORKOUT" />
+              <SpotifyRow guest={store.isGuest} />
+            </section>
+          )}
         </div>
       )}
       {page === 'notifications' && (
@@ -125,6 +129,7 @@ function HomeLayout() {
   ]
   return (
     <section className="section">
+      <h2 className="menu-group-title">Group Habits</h2>
       <div role="radiogroup" aria-label="Group Habits">
         {options.map(([id, icon, label, hint]) => (
           <button key={id} role="radio" aria-checked={view === id} className="quiet-row menu-row" onClick={() => pick(id)}>
@@ -138,40 +143,33 @@ function HomeLayout() {
   )
 }
 
-/** Pick the weekdays walking or workouts happen on. On the other days they simply don't show on Habits. */
-function SpotifyCard({ guest }: { guest: boolean }) {
+function SpotifyRow({ guest }: { guest: boolean }) {
   const spotify = useSpotify(false)
   return (
-    <section className="section">
-      <div className="wk-row">
-        <span className="wk-main static">
-          <span className="wk-name">Spotify</span>
-          <span className="wk-meta">{spotify.connected ? 'Connected. Controls show while you train.' : 'Control your music from the workout player.'}</span>
-        </span>
-        {spotify.connected
-          ? <button className="btn btn-muted" onClick={spotify.disconnect}>Disconnect</button>
-          : <button className="btn btn-ink" onClick={spotify.connect} disabled={guest}><Icon name="music" size={18} />Connect</button>}
-      </div>
+    <div className="set-row set-row-wrap">
+      <span className="set-label">Spotify<small>{spotify.connected ? 'Connected. Controls show while you train.' : 'Control your music from the workout player.'}</small></span>
+      {spotify.connected
+        ? <button className="btn btn-muted set-btn" onClick={spotify.disconnect}>Disconnect</button>
+        : <button className="btn btn-ink set-btn" onClick={spotify.connect} disabled={guest}><Icon name="music" size={16} />Connect</button>}
       {spotify.error && !spotify.connected && <p className="empty-line">{spotify.error}</p>}
-    </section>
+    </div>
   )
 }
 
-function DaysCard({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
+/** Pick the weekdays walking or workouts happen on. On the other days they simply don't show on Habits. */
+function DaysRow({ store, kind }: { store: Store; kind: 'WALK' | 'WORKOUT' }) {
   const mask = store.activityDays[kind] ?? ALL_DAYS
   const toggle = (bit: number) => void store.setActivityDays(kind, mask ^ (1 << bit))
   const walk = kind === 'WALK'
   return (
-    <section className="section">
-      <div className="notify-body">
-        <div className="chips day-chips workout-days" role="group" aria-label={walk ? 'Walking days' : 'Workout days'}>
-          {WEEK.map(([name, bit]) => (
-            <button type="button" key={name} aria-label={FULL[name]} aria-pressed={(mask & (1 << bit)) !== 0}
-              className={mask & (1 << bit) ? 'chip on' : 'chip'} onClick={() => toggle(bit)}>{LETTER[name]}</button>
-          ))}
-        </div>
-        <p className="empty-line">{daysHint(mask)}</p>
+    <div className="set-row set-row-stack">
+      <span className="set-label">Days<small>{daysHint(mask)}</small></span>
+      <div className="chips day-chips workout-days" role="group" aria-label={walk ? 'Walking days' : 'Workout days'}>
+        {WEEK.map(([name, bit]) => (
+          <button type="button" key={name} aria-label={FULL[name]} aria-pressed={(mask & (1 << bit)) !== 0}
+            className={mask & (1 << bit) ? 'chip on' : 'chip'} onClick={() => toggle(bit)}>{LETTER[name]}</button>
+        ))}
       </div>
-    </section>
+    </div>
   )
 }
