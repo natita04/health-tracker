@@ -515,16 +515,16 @@ function FoodForm({ draft, onCancel, cancelLabel = 'Cancel', onSave, onRemove }:
       </label>
       <div className="grid2">
         <label>Calories (kcal)
-          <input inputMode="numeric" value={kcalText} onChange={(e) => setKcal(e.target.value)} placeholder="e.g. 350" autoFocus={Boolean(name) && !kcalText} />
+          <input inputMode="numeric" value={kcalText} onChange={(e) => setKcal(e.target.value)} autoFocus={Boolean(name) && !kcalText} />
         </label>
         <label>Protein (g)
-          <input inputMode="decimal" value={proteinText} onChange={(e) => setProtein(e.target.value)} placeholder="e.g. 25" />
+          <input inputMode="decimal" value={proteinText} onChange={(e) => setProtein(e.target.value)} />
         </label>
         <label>Carbs (g)
-          <input inputMode="decimal" value={carbsText} onChange={(e) => setCarbs(e.target.value)} placeholder="e.g. 40" />
+          <input inputMode="decimal" value={carbsText} onChange={(e) => setCarbs(e.target.value)} />
         </label>
         <label>Fat (g)
-          <input inputMode="decimal" value={fatText} onChange={(e) => setFat(e.target.value)} placeholder="e.g. 12" />
+          <input inputMode="decimal" value={fatText} onChange={(e) => setFat(e.target.value)} />
         </label>
       </div>
       {isNew && (

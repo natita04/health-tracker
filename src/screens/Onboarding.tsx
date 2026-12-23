@@ -154,7 +154,7 @@ export default function Onboarding({ store, onDone }: { store: Store; onDone: ()
         <Chips options={[{ id: 1, label: 'Once a week' }, { id: 7, label: 'Every day' }]} value={weighWeekly ? 1 : 7} onPick={(v) => setWeighWeekly(v === 1)} />
         <div className="notify-body">
           <label className="time-row goal-row">Goal weight
-            <input inputMode="decimal" value={goalKg} placeholder="optional" onChange={(e) => setGoalKg(e.target.value)} className={kgOk ? '' : 'invalid'} />
+            <input inputMode="decimal" value={goalKg} onChange={(e) => setGoalKg(e.target.value)} className={kgOk ? '' : 'invalid'} />
             <span>kg</span>
           </label>
         </div>
