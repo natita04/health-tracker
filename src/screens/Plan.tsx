@@ -86,7 +86,8 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
 }
 
 /** Daily water, calorie and protein goals in one card; each field saves when you leave it. */
-export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'walk' }) {
+/** Water and food goals, as setting rows grouped like My habits. */
+export function GoalsCard({ store }: { store: Store }) {
   const [water, setWater] = useState(String(store.waterGoal))
   const litres = Number(water.replace(',', '.'))
   const waterOk = litres >= 0.5 && litres <= 8
@@ -96,24 +97,6 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
     const l = Math.round(litres * 2) / 2 // the tile counts in 0.5 L glasses
     setWater(String(l))
     if (l !== store.waterGoal) void store.setWaterGoal(l)
-  }
-
-  const walk = store.tasks.find((t) => t.category === 'WALK' && !t.archived)
-  const walkParsed = walk ? parseStepsTitle(walk.title) : null
-  const [stepUnit, setStepUnit] = useState<StepUnit>(walkParsed?.unit ?? 'steps')
-  const [stepGoal, setStepGoal] = useState(String(walkParsed?.n ?? 10000))
-  const stepOk = Number(stepGoal) >= 1
-  function saveSteps(unit: StepUnit, text: string) {
-    const n = Math.round(Number(text))
-    if (!walk || !(n >= 1)) return
-    const title = stepsTitle(unit, n)
-    setStepGoal(String(n))
-    if (title !== walk.title) void store.saveTask({ ...walk, title })
-  }
-  function pickUnit(unit: StepUnit) {
-    if (unit === stepUnit) return
-    const n = unit === 'steps' ? '10000' : '45'
-    setStepUnit(unit); setStepGoal(n); saveSteps(unit, n)
   }
 
   const [kcal, setKcal] = useState(String(store.foodGoals.kcal))
@@ -132,38 +115,72 @@ export function GoalsCard({ store, part }: { store: Store; part: 'intake' | 'wal
   }
 
   return (
-    <section className="section">
-      <div className="notify-body">
-        {part === 'intake' && isOn(store, 'WATER') && (
-          <label className="time-row goal-row">Water
-            <input inputMode="decimal" value={water} className={waterOk ? '' : 'invalid'}
-              onChange={(e) => setWater(e.target.value)} onBlur={saveWater} />
-            <span>L</span>
-          </label>
-        )}
-        {part === 'walk' && walk && (
-          <label className="time-row goal-row steps-row">Goal
-            <input inputMode="numeric" value={stepGoal} className={stepOk ? '' : 'invalid'}
-              onChange={(e) => setStepGoal(e.target.value.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveSteps(stepUnit, stepGoal)} />
-            <button type="button" className="unit-btn" aria-label={`Counting ${stepUnit === 'steps' ? 'steps' : 'minutes'}, tap to switch`}
-              onClick={() => pickUnit(stepUnit === 'steps' ? 'min' : 'steps')}>{stepUnit === 'steps' ? 'steps' : 'min'}</button>
-          </label>
-        )}
-        {part === 'intake' && isOn(store, 'FOOD') && <>
-        <label className="time-row goal-row">Calories, at most
-          <input inputMode="numeric" value={kcal} className={kcalOk ? '' : 'invalid'}
-            onChange={(e) => setKcal(e.target.value)} onBlur={save} />
-          <span>kcal</span>
-        </label>
-        <label className="time-row goal-row">Protein, at least
-          <input inputMode="decimal" value={protein} className={proteinOk ? '' : 'invalid'}
-            onChange={(e) => setProtein(e.target.value)} onBlur={save} />
-          <span>g</span>
-        </label>
-        </>}
-        {msg && <p className="empty-line" role="status">{msg}</p>}
+    <>
+      {isOn(store, 'WATER') && (
+        <section className="section">
+          <h2 className="menu-group-title">Water</h2>
+          <SetInput label="Daily goal" unit="L" inputMode="decimal" value={water} ok={waterOk} onChange={setWater} onBlur={saveWater} />
+        </section>
+      )}
+      {isOn(store, 'FOOD') && (
+        <section className="section">
+          <h2 className="menu-group-title">Food</h2>
+          <SetInput label="Calories, at most" unit="kcal" inputMode="numeric" value={kcal} ok={kcalOk} onChange={setKcal} onBlur={save} />
+          <SetInput label="Protein, at least" unit="g" inputMode="decimal" value={protein} ok={proteinOk} onChange={setProtein} onBlur={save} />
+          {msg && <p className="empty-line" role="status">{msg}</p>}
+        </section>
+      )}
+    </>
+  )
+}
+
+/** A setting row: label on the left, a short number field and its unit on the right. */
+function SetInput({ label, unit, value, ok, inputMode, onChange, onBlur }: {
+  label: string; unit: string; value: string; ok: boolean; inputMode: 'numeric' | 'decimal'; onChange: (v: string) => void; onBlur: () => void
+}) {
+  return (
+    <label className="set-row">
+      <span className="set-label">{label}</span>
+      <span className="set-input">
+        <input inputMode={inputMode} value={value} className={ok ? '' : 'invalid'} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+        <span>{unit}</span>
+      </span>
+    </label>
+  )
+}
+
+/** The steps goal as two setting rows: what to count (steps or minutes), then how many a day. */
+export function StepsGoalRows({ store }: { store: Store }) {
+  const walk = store.tasks.find((t) => t.category === 'WALK' && !t.archived)
+  const parsed = walk ? parseStepsTitle(walk.title) : null
+  const [unit, setUnit] = useState<StepUnit>(parsed?.unit ?? 'steps')
+  const [goal, setGoal] = useState(String(parsed?.n ?? 10000))
+  const ok = Number(goal) >= 1
+  if (!walk) return null
+  const saveGoal = (u: StepUnit, text: string) => {
+    const n = Math.round(Number(text))
+    if (!(n >= 1)) return
+    setGoal(String(n))
+    const title = stepsTitle(u, n)
+    if (title !== walk.title) void store.saveTask({ ...walk, title })
+  }
+  const pick = (u: StepUnit) => {
+    if (u === unit) return
+    const n = u === 'steps' ? '10000' : '45'
+    setUnit(u); setGoal(n); saveGoal(u, n)
+  }
+  return (
+    <>
+      <div className="set-row">
+        <span className="set-label">Count by</span>
+        <div className="segmented segmented-2 set-seg" role="group" aria-label="Count by">
+          <button type="button" aria-pressed={unit === 'steps'} onClick={() => pick('steps')}>Steps</button>
+          <button type="button" aria-pressed={unit === 'min'} onClick={() => pick('min')}>Minutes</button>
+        </div>
       </div>
-    </section>
+      <SetInput label="Daily goal" unit={unit === 'steps' ? 'steps' : 'min'} inputMode="numeric" value={goal} ok={ok}
+        onChange={(v) => setGoal(v.replace(/\D/g, '').slice(0, 6))} onBlur={() => saveGoal(unit, goal)} />
+    </>
   )
 }
 
