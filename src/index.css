@@ -16,7 +16,7 @@
   --on-ink-soft: #D3DCD5;
   --on-ink-track: rgba(245, 239, 230, 0.18);
   --scrim: rgba(38, 51, 43, 0.45);
-  --font-sans: 'Manrope', 'Rubik', system-ui, sans-serif;
+  --font-sans: 'Manrope', 'Assistant', system-ui, sans-serif;
   --font-serif: 'Fraunces', Georgia, serif;
 
   /* Category tiles (tile / row / text / accent) */
@@ -77,7 +77,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 15px/1.45 'Manrope', 'Rubik', sans-serif;
+  font: 400 15px/1.45 'Manrope', 'Assistant', sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -1113,7 +1113,7 @@ body:has(.nav)::after {
 /* soul: thoughts as bubbles inside the white In my mind card */
 .bubbles { list-style: none; margin: 0; padding: 4px 0 6px; display: flex; flex-wrap: wrap; gap: 8px; }
 .bubble { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 10px 16px; background: var(--tile); color: var(--tile-text); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
-.bubble:dir(rtl), .bubble > span:dir(rtl) { font-family: 'Rubik', system-ui, sans-serif; }
+.bubble:dir(rtl), .bubble > span:dir(rtl) { font-family: 'Assistant', system-ui, sans-serif; }
 .bubble-x { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -8px -4px 0; border-radius: 50%; background: transparent; color: inherit; }
 .section .part-label + .bubbles { margin-top: 8px; }
 
@@ -1151,8 +1151,8 @@ body:has(.nav)::after {
 .ring-sub .over { color: var(--peach-accent); font-weight: 500; }
 .food-hero .food-macros { justify-content: center; gap: 24px; }
 
-/* Hebrew names: Rubik at a regular weight (Manrope has no Hebrew letters) */
-.food-name:dir(rtl) { font-family: 'Rubik', system-ui, sans-serif; font-weight: 400; }
+/* Hebrew names: Assistant at a regular weight (Manrope has no Hebrew letters) */
+.food-name:dir(rtl) { font-family: 'Assistant', system-ui, sans-serif; font-weight: 400; }
 
 /* steps and workout side by side: the number on its own line, the unit under it, so both tiles line up */
 .tile-pair .tile-amount { white-space: nowrap; }
