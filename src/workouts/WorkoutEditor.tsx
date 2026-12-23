@@ -24,8 +24,10 @@ function Stepper({ label, value, onChange, min, max, seconds }: {
   )
 }
 
-function Section({ kind, cfg, onChange, library }: {
+function Section({ kind, cfg, onChange, library, prep }: {
   kind: SectionKey; cfg: SectionConfig | MainSectionConfig; onChange: (c: SectionConfig | MainSectionConfig) => void; library: string[]
+  /** Warm-up only: the countdown before the workout starts. */
+  prep?: { value: number; onChange: (v: number) => void }
 }) {
   const [draft, setDraft] = useState('')
   const set = (p: Partial<MainSectionConfig>) => onChange({ ...cfg, ...p })
@@ -42,6 +44,7 @@ function Section({ kind, cfg, onChange, library }: {
   const listId = `wk-lib-${kind}`
   return (
     <section className="wk-sec">
+      {prep && <Stepper label="Get ready" value={prep.value} min={0} max={600} seconds onChange={prep.onChange} />}
       <div className="row">
         <h3 className="grow">{SECTION_LABELS[kind]}</h3>
         {cfg.enabled && <span className="label">{formatTime(total)}</span>}
@@ -101,6 +104,7 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
   const [plan, setPlan] = useState<WorkoutPlan>(() => (workout ? clonePlan(workout.plan) : newPlan()))
   const [saving, setSaving] = useState(false)
   const [sure, setSure] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const setSec = (k: SectionKey) => (c: SectionConfig | MainSectionConfig) => setPlan({ ...plan, [k]: c })
   const [tab, setTab] = useState<SectionKey>('main')
   const secTotal = (k: SectionKey) => sectionIntervals(k, plan[k]).reduce((sum, i) => sum + i.seconds, 0)
@@ -109,13 +113,31 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
   return (
     <div className="overlay" onClick={onClose}>
       <div className="dialog sheet-tall" role="dialog" aria-modal="true" aria-label={workout ? 'Edit workout' : 'New workout'} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-body stack">
+        <div className="sheet-body stack" onClick={() => setMenuOpen(false)}>
           <div className="row">
             <h2 className="grow">{workout ? 'Edit workout' : 'New workout'}</h2>
+            {workout && (
+              <div className="wk-more" onClick={(e) => e.stopPropagation()}>
+                <button className="round-btn" aria-label="More actions" aria-haspopup="menu" aria-expanded={menuOpen}
+                  onClick={() => { setMenuOpen(!menuOpen); setSure(false) }}><Icon name="dots" size={20} /></button>
+                {menuOpen && (
+                  <div className="wk-menu" role="menu">
+                    {onPin && <button role="menuitem" onClick={onPin}><Icon name="pin" size={18} />{workout.pinned ? 'Unpin' : 'Pin to top'}</button>}
+                    {onMove && <>
+                      <button role="menuitem" onClick={() => onMove(-1)}><Icon name="chevron-up" size={18} />Move up</button>
+                      <button role="menuitem" onClick={() => onMove(1)}><Icon name="chevron-down" size={18} />Move down</button>
+                    </>}
+                    {onDuplicate && <button role="menuitem" onClick={onDuplicate}><Icon name="copy" size={18} />Duplicate</button>}
+                    {onDelete && (sure
+                      ? <button role="menuitem" className="danger" onClick={onDelete}><Icon name="trash" size={18} />Really delete?</button>
+                      : <button role="menuitem" className="danger" onClick={() => setSure(true)}><Icon name="trash" size={18} />Delete</button>)}
+                  </div>
+                )}
+              </div>
+            )}
             <button className="round-btn" onClick={onClose} aria-label="Close"><Icon name="x" size={20} /></button>
           </div>
           <label>Name<input value={name} autoFocus={!workout} placeholder="e.g. Lower body" onChange={(e) => setName(e.target.value)} /></label>
-          <div className="wk-sec"><Stepper label="Get ready" value={plan.prepSeconds} min={0} max={600} seconds onChange={(prepSeconds) => setPlan({ ...plan, prepSeconds })} /></div>
           <div className="wk-timeline" aria-hidden="true">
             {SECTIONS.map((k) => {
               const t = plan[k].enabled ? secTotal(k) : 0
@@ -130,21 +152,12 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
               </button>
             ))}
           </div>
-          <Section key={tab} kind={tab} cfg={plan[tab]} onChange={setSec(tab)} library={library} />
-          {workout && (
-            <div className="row wrap">
-              {onPin && <button className="chip" onClick={onPin}><Icon name="pin" size={16} />{workout.pinned ? 'Unpin' : 'Pin to top'}</button>}
-              {onMove && <><button className="chip" onClick={() => onMove(-1)}><Icon name="chevron-up" size={16} />Move up</button><button className="chip" onClick={() => onMove(1)}><Icon name="chevron-down" size={16} />Move down</button></>}
-              {onDuplicate && <button className="chip" onClick={onDuplicate}><Icon name="copy" size={16} />Duplicate</button>}
-              {onDelete && (sure
-                ? <button className="chip on" onClick={onDelete}><Icon name="trash" size={16} />Really delete?</button>
-                : <button className="chip" onClick={() => setSure(true)}><Icon name="trash" size={16} />Delete</button>)}
-            </div>
-          )}
+          <Section key={tab} kind={tab} cfg={plan[tab]} onChange={setSec(tab)} library={library}
+            prep={tab === 'warmup' ? { value: plan.prepSeconds, onChange: (prepSeconds) => setPlan({ ...plan, prepSeconds }) } : undefined} />
         </div>
-        <div className="sheet-footer row">
-          <button className="btn btn-muted grow" disabled={!valid} onClick={() => onStart(name, plan)}><Icon name="play" size={18} />Start now</button>
-          <button className="btn btn-ink grow" disabled={!valid || saving} onClick={async () => {
+        <div className="sheet-footer wk-footer">
+          <button className="btn btn-muted" disabled={!valid} onClick={() => onStart(name, plan)}><Icon name="play" size={18} />Start now</button>
+          <button className="btn btn-ink" disabled={!valid || saving} onClick={async () => {
             setSaving(true)
             const id = await onSave(name, plan)
             setSaving(false)

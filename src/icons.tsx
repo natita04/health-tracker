@@ -48,6 +48,7 @@ const PATHS = {
   book: <><path d="M12 6.5C10.3 5.2 7.9 4.7 5 5v13c2.9-.3 5.3.2 7 1.5 1.7-1.3 4.1-1.8 7-1.5V5c-2.9-.3-5.3.2-7 1.5z" /><path d="M12 6.5v13" /></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  dots: <><circle cx="5.5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18.5" cy="12" r="1.2" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   layers: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   'mood-1': <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01" strokeWidth="3" /><path d="M8.5 16.5c1-1.4 2.2-2 3.5-2s2.5.6 3.5 2" /></>,

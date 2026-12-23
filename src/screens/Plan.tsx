@@ -3,8 +3,8 @@ import { disablePush, enablePush, readPush, sendTestPush, syncTimeZone, type Pus
 import { isOn, type Store } from '../store'
 import { fmt, formatTime, parseTime, todayIso } from '../dates'
 import { MORE_WORKOUTS_URL } from '../defaults'
-import { ALL_DAYS, AREAS, areaOf, CATEGORIES, isReminder, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
-import { areaStyle, CAT_STYLE, Icon } from '../icons'
+import { ALL_DAYS, areaOf, CATEGORIES, isReminder, parseStepsTitle, PARTS, partRank, stepsTitle, type Category, type PartOfDay, type StepUnit, type Task } from '../types'
+import { CAT_STYLE, Icon } from '../icons'
 
 // Display order Sun..Sat, with their days_mask bit (Monday = bit 0).
 export const WEEK: [string, number][] = [['Sun', 6], ['Mon', 0], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]]
@@ -49,6 +49,7 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
                   <span className="task-body">
                     <span className="task-title">{t.title}</span>
                     <span className="task-note">
+                      {rings(t) && <Icon name="bell" size={14} className="note-bell" />}
                       {[whenLabel(t), daysLabel(t),
                         t.duration_min && `${t.duration_min} min`,
                         t.start_date && `from ${fmt(t.start_date, { day: 'numeric', month: 'short' })}`,
@@ -81,25 +82,6 @@ export default function Plan({ store, mode = 'habits' }: { store: Store; mode?: 
         />
       )}
     </>
-  )
-}
-
-/** Parts of the app you use. Off hides them everywhere; their items and history are kept for when you turn them back on. */
-export function TrackCard({ store }: { store: Store }) {
-  return (
-    <section className="section">
-      {AREAS.map((a) => {
-        const on = isOn(store, a.id)
-        return (
-          <button key={a.id} role="switch" aria-checked={on} className="task-row planrow"
-            onClick={() => void store.setHidden(a.id, on)}>
-            <span className={`tone-${areaStyle(a.id).tone} area-icon`}><Icon name={areaStyle(a.id).icon} /></span>
-            <span className="task-body"><span className="task-title">{a.label}</span></span>
-            <span className="switch" aria-hidden />
-          </button>
-        )
-      })}
-    </section>
   )
 }
 
@@ -255,7 +237,9 @@ const WHEN: { id: When; label: string }[] = [{ id: 'any', label: 'Any time' }, .
 
 /** "08:00", "Morning" or nothing, for the Settings list. */
 const whenLabel = (t: Task) =>
-  [PARTS.find((p) => p.id === t.day_part)?.label, t.time_minutes != null && `${t.notify || isReminder(t) ? '🔔 ' : ''}${formatTime(t.time_minutes)}`].filter(Boolean).join(' ')
+  [PARTS.find((p) => p.id === t.day_part)?.label, t.time_minutes != null && formatTime(t.time_minutes)].filter(Boolean).join(' ')
+/** Items that send a notification get a small bell in their Settings line. */
+const rings = (t: Task) => t.time_minutes != null && Boolean(t.notify || isReminder(t))
 
 function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
   task: Task; isNew: boolean; categories: typeof CATEGORIES; onClose: () => void; onSave: (t: Task) => void; onRemove: () => void
@@ -373,7 +357,7 @@ function EditDialog({ task, isNew, categories, onClose, onSave, onRemove }: {
         {!reminder && (
           <label className="check-line">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            <span>🔔 Send me a notification</span>
+            <span className="check-text"><Icon name="bell" size={16} />Send me a notification</span>
           </label>
         )}
         <div className="row gap">

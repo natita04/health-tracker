@@ -14,6 +14,7 @@ import Food from './screens/Food'
 import Thanks from './screens/Thanks'
 import Workouts from './screens/Workouts'
 import { finishSpotifyLogin, returningFromSpotify } from './workouts/spotify'
+import { useWorkouts } from './workouts/data'
 import Onboarding from './screens/Onboarding'
 import { Icon, type IconName } from './icons'
 import { Celebrations } from './celebrate'
@@ -99,6 +100,8 @@ function Shell({ store }: { store: Store }) {
   // Coming back from Spotify's sign-in lands on the workouts.
   const [tab, setTab] = useState<Tab>(() => (returningFromSpotify() ? 'workouts' : 'today'))
   const [date, setDate] = useState(todayIso())
+  // Workouts load once, when the app opens, and stay loaded across tabs: the tab opens with them already there.
+  const workouts = useWorkouts(store.userId, store.isGuest)
   // The menu (settings) is a stack of pages on top of the tabs. Each step is a history entry, so the phone's back button walks it.
   const [menu, setMenu] = useState<MenuPage | null>(null)
   const depth = useRef(0)
@@ -161,7 +164,7 @@ function Shell({ store }: { store: Store }) {
         ) : (
           <>
             {shown === 'today' && <Today store={store} date={date} setDate={setDate} onSettings={() => goMenu('habits')} />}
-            {shown === 'workouts' && <Workouts store={store} />}
+            {shown === 'workouts' && <Workouts w={workouts} />}
             {shown === 'food' && <Food store={store} date={date} setDate={setDate} />}
             {shown === 'weight' && <WeightScreen store={store} date={date} setDate={setDate} />}
             {shown === 'thanks' && <Thanks store={store} date={date} setDate={setDate} />}
