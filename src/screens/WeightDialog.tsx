@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { todayIso } from '../dates'
+import { Icon } from '../icons'
 
 /** Log (or edit) a weight. With `pickDate`, a date field lets you log a past day too. */
 export default function WeightDialog({ initial, onClose, onSave, pickDate, title = 'Log weight', label = 'Weight (kg)', allowClear }: {
@@ -20,20 +21,21 @@ export default function WeightDialog({ initial, onClose, onSave, pickDate, title
     <div className="overlay" onClick={onClose}>
       <form className="dialog stack" role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (valid) onSave(kg, date) }}>
-        <h2>{title}</h2>
+        <div className="row">
+          <h2 className="grow">{title}</h2>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
+        </div>
         {pickDate && (
           <label>Date<input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} /></label>
         )}
         <label>{label}
           <input autoFocus inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. 62.4" />
         </label>
-        <div className="row end">
-          {allowClear && initial != null && (
-            <button type="button" className="btn btn-danger" onClick={() => onSave(null, date)}>Remove</button>
-          )}
-          <span className="grow" />
-          <button type="button" className="btn btn-muted" onClick={onClose}>Cancel</button>
+        <div className="dialog-actions">
           <button className="btn btn-ink" disabled={!valid}>Save</button>
+          {allowClear && initial != null && (
+            <button type="button" className="btn btn-muted btn-remove" onClick={() => onSave(null, date)}>Remove</button>
+          )}
         </div>
       </form>
     </div>
