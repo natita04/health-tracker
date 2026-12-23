@@ -108,7 +108,7 @@ export function useWorkouts(userId: string, guest: boolean) {
     })
     if (a.error) throw a.error
     const b = await supabase.from('workout_sections').upsert(KINDS.map((k) => ({
-      workout_id: w.id, user_id: userId, kind: k, enabled: clean[k].enabled, reps: clean[k].reps,
+      workout_id: w.id, user_id: userId, kind: k, enabled: true, reps: clean[k].reps,
       work_seconds: clean[k].workSeconds, rest_seconds: clean[k].restSeconds,
       long_break_every: k === 'main' ? clean.main.longBreakEvery : 0,
       long_break_seconds: k === 'main' ? clean.main.longBreakSeconds : 0,

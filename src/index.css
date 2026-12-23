@@ -615,8 +615,8 @@ button.stat { width: 100%; }
   content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
   background: var(--surface); transition: transform 150ms;
 }
-[aria-checked='true'] > .switch { background: var(--ink); }
-[aria-checked='true'] > .switch::after { transform: translateX(18px); }
+[aria-pressed='true'] > .switch { background: var(--ink); }
+[aria-pressed='true'] > .switch::after { transform: translateX(18px); }
 [aria-checked='false'] .task-title { color: var(--ink-muted); }
 
 /* ---------- onboarding ---------- */
@@ -861,8 +861,8 @@ label.check-line input { width: 20px; height: 20px; flex: none; padding: 0; acce
   border-radius: var(--r-row); background: var(--rowbg); color: var(--butter-icon); font-size: 12px;
 }
 .mood-face span { color: var(--tile-text); }
-.mood-face[aria-checked='true'] { background: var(--ink); color: var(--on-ink); }
-.mood-face[aria-checked='true'] span { color: var(--on-ink); }
+.mood-face[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+.mood-face[aria-pressed='true'] span { color: var(--on-ink); }
 .chart .dot { fill: var(--chart-line); opacity: .22; }
 .chart .axis-text { fill: var(--ink-muted); font: 400 11px 'Manrope', sans-serif; }
 .page-head h1:focus{outline:none}
@@ -1110,7 +1110,12 @@ body:has(.nav)::after {
 .mood-bare .section-head .sub { font-size: 13px; }
 
 /* Soul: thoughts read as plain text, not titles */
-.food-name.thought-name { font-weight: 400; }
+/* soul: thoughts as bubbles inside the white In my mind card */
+.bubbles { list-style: none; margin: 0; padding: 4px 0 6px; display: flex; flex-wrap: wrap; gap: 8px; }
+.bubble { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 10px 16px; background: var(--tile); color: var(--tile-text); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.bubble:dir(rtl), .bubble > span:dir(rtl) { font-family: 'Rubik', system-ui, sans-serif; }
+.bubble-x { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -8px -4px 0; border-radius: 50%; background: transparent; color: inherit; }
+.section .part-label + .bubbles { margin-top: 8px; }
 
 /* Reminders: no hairline above the first row; a small line-drawn bell instead of the emoji */
 .settings .section > .task-row:first-child { border-top: 0; }
@@ -1148,3 +1153,6 @@ body:has(.nav)::after {
 
 /* Hebrew names: Rubik at a regular weight (Manrope has no Hebrew letters) */
 .food-name:dir(rtl) { font-family: 'Rubik', system-ui, sans-serif; font-weight: 400; }
+
+/* steps and workout side by side: the number on its own line, the unit under it, so both tiles line up */
+.tile-pair .tile-amount strong { display: block; }

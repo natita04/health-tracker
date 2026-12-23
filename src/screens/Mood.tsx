@@ -15,7 +15,6 @@ export function MoodPicker({ store, date }: { store: Store; date: string }) {
         <Badge name={current ? face(current) : 'mood-3'} />
         <div>
           <h2>{date === todayIso() ? 'How are you today?' : 'How was this day?'}</h2>
-          <div className="sub" aria-live="polite">{current ? MOOD_LABELS[current - 1] : 'Tap a face'}</div>
         </div>
       </div>
       {store.moodsReady ? (

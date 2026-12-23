@@ -35,7 +35,7 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
 
       <MoodTrend store={store} />
 
-      {/* What's on your mind: a white card of flat rows, like Eaten today on Food. */}
+      {/* What's on your mind: bubbles inside a white card, headed like Eaten today on Food. */}
       <section className="section tone-butter" aria-label="In my mind">
         <div className="section-head">
           <Badge name="heart" />
@@ -47,12 +47,14 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
         ) : items.length === 0 ? (
           <p className="empty-line">Nothing yet. Tap the plus to add what's on your mind.</p>
         ) : (
-          items.map((t) => (
-            <div key={t.id} className="food-row">
-              <span className="food-body"><span className="food-name thought-name" dir="auto">{t.text}</span></span>
-              <button className="icon-btn" aria-label={`Remove: ${t.text}`} onClick={() => void store.removeThought(date, t.id)}><Icon name="x" size={18} /></button>
-            </div>
-          ))
+          <ul className="bubbles">
+            {items.map((t) => (
+              <li key={t.id} className="bubble">
+                <span dir="auto">{t.text}</span>
+                <button className="bubble-x" aria-label={`Remove: ${t.text}`} onClick={() => void store.removeThought(date, t.id)}><Icon name="x" size={14} /></button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -73,13 +75,9 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             <button className="bar-icon" aria-label="Add" disabled={!text.trim()}><Icon name="plus" /></button>
           </form>
           {items.length > 0 && (
-            <div className="food-picker tone-butter">
-              {items.map((t) => (
-                <div key={t.id} className="food-row">
-                  <span className="food-body"><span className="food-name thought-name" dir="auto">{t.text}</span></span>
-                </div>
-              ))}
-            </div>
+            <ul className="bubbles tone-butter">
+              {items.map((t) => <li key={t.id} className="bubble" dir="auto">{t.text}</li>)}
+            </ul>
           )}
         </Sheet>
       )}
@@ -90,11 +88,9 @@ export default function Thanks({ store, date, setDate }: { store: Store; date: s
             {pastDays.map((d) => (
               <section key={d} className="section tone-butter" aria-label={fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}>
                 <h3 className="part-label">{d === addDays(today, -1) ? 'Yesterday' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
-                {store.thoughts[d].map((t) => (
-                  <div key={t.id} className="food-row">
-                    <span className="food-body"><span className="food-name thought-name" dir="auto">{t.text}</span></span>
-                  </div>
-                ))}
+                <ul className="bubbles">
+                  {store.thoughts[d].map((t) => <li key={t.id} className="bubble" dir="auto">{t.text}</li>)}
+                </ul>
               </section>
             ))}
             <button className="earlier-btn" onClick={() => setShowEarlier(false)}>Hide earlier days</button>

@@ -24,7 +24,8 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
 /** Intervals for a single section. Long-break fields are only read for the main section. */
 export function sectionIntervals(section: SectionKey, cfg: SectionConfig | MainSectionConfig): Interval[] {
   const out: Interval[] = []
-  if (!cfg.enabled || cfg.reps < 1 || cfg.workSeconds < 1) return out
+  // Every section is always on (a saved `enabled: false` is ignored).
+  if (cfg.reps < 1 || cfg.workSeconds < 1) return out
   const { longBreakEvery = 0, longBreakSeconds = 0 } = section === 'main' ? (cfg as MainSectionConfig) : {}
   for (let rep = 1; rep <= cfg.reps; rep++) {
     const names = cfg.exercises ?? []

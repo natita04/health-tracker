@@ -197,7 +197,7 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
   const secondsLeft = Math.ceil(remainingMs / 1000)
   const elapsedTotal = status === 'done' ? total : offsets[index] + (timeline[index]?.seconds ?? 0) - remainingMs / 1000
   const workIntervals = timeline.filter((i) => i.kind === 'work').length
-  const canAddRound = status !== 'done' && basePlan.main.enabled && basePlan.main.reps >= 1 && roundSize > 0 && current?.section !== 'cooldown'
+  const canAddRound = status !== 'done' && basePlan.main.reps >= 1 && roundSize > 0 && current?.section !== 'cooldown'
   const roundExtraSeconds = useMemo(
     () => totalSeconds(buildTimeline(withExtraRounds(basePlan, roundSize, extraRounds + 1))) - total,
     [basePlan, roundSize, extraRounds, total],
