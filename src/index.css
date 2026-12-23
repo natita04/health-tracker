@@ -1156,6 +1156,7 @@ body:has(.nav)::after {
 
 /* steps and workout side by side: the number on its own line, the unit under it, so both tiles line up */
 .tile-pair .tile-amount { white-space: nowrap; }
+.tile-pair .small-tile.is-done .tile-amount { opacity: 1; }
 .tile-pair .tile-amount strong { font: inherit; color: inherit; letter-spacing: normal; }
 
 /* edit item dialog: dropdowns, optional dates, full-width Save */
