@@ -164,7 +164,7 @@ function Shell({ store }: { store: Store }) {
         ) : (
           <>
             {shown === 'today' && <Today store={store} date={date} setDate={setDate} onSettings={() => goMenu('habits')} />}
-            {shown === 'workouts' && <Workouts w={workouts} />}
+            {shown === 'workouts' && <Workouts w={workouts} guest={store.isGuest} />}
             {shown === 'food' && <Food store={store} date={date} setDate={setDate} />}
             {shown === 'weight' && <WeightScreen store={store} date={date} setDate={setDate} />}
             {shown === 'thanks' && <Thanks store={store} date={date} setDate={setDate} />}

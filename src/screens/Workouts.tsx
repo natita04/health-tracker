@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../icons'
+import { formatTime as clock } from '../dates'
 import { Logo } from '../Logo'
 import { useOpenMenu } from '../menu'
 import type { Workouts as WorkoutsData } from '../workouts/data'
@@ -13,7 +14,7 @@ const minutes = (plan: WorkoutPlan) => Math.max(1, Math.round(totalSeconds(build
 const countEx = (plan: WorkoutPlan) => plan.main.exercises.length
 
 /** Your workouts: manage them, and run them. */
-export default function Workouts({ w }: { w: WorkoutsData }) {
+export default function Workouts({ w, guest }: { w: WorkoutsData; guest: boolean }) {
   const openMenu = useOpenMenu()
   const spotify = useSpotify(true)
   const [editing, setEditing] = useState<Workout | 'new' | null>(null)
@@ -27,7 +28,7 @@ export default function Workouts({ w }: { w: WorkoutsData }) {
     <li key={x.id} className="wk-row">
       <button className="wk-main" onClick={() => setEditing(x)} aria-label={`Edit ${x.name}`}>
         <span className="wk-name">{x.name}</span>
-        <span className="wk-meta">{countEx(x.plan) ? `${countEx(x.plan)} ${countEx(x.plan) === 1 ? "exercise" : "exercises"} · ` : ''}{minutes(x.plan)} min</span>
+        <span className="wk-meta">{countEx(x.plan) ? `${countEx(x.plan)} ${countEx(x.plan) === 1 ? "exercise" : "exercises"} · ` : ''}{minutes(x.plan)} min{x.notifyMinutes != null && <> · <Icon name="bell" size={12} /> {clock(x.notifyMinutes)}</>}</span>
       </button>
       <button className="round-btn round-ink" onClick={() => start(x)} aria-label={`Start ${x.name}`}><Icon name="play" size={18} /></button>
     </li>
@@ -82,7 +83,9 @@ export default function Workouts({ w }: { w: WorkoutsData }) {
           workout={editing === 'new' ? null : editing}
           library={w.library}
           onClose={() => setEditing(null)}
-          onSave={(name, plan) => w.save({ id: editing === 'new' ? undefined : editing.id, name, plan })}
+          userId={w.userId}
+          guest={guest}
+          onSave={(name, plan, notify) => w.save({ id: editing === 'new' ? undefined : editing.id, name, plan, ...notify })}
           onStart={(name, plan) => { setEditing(null); setRunning({ workout: editing === 'new' ? null : editing, name, plan }) }}
           {...(editing !== 'new' && {
             onPin: () => void w.togglePin(editing.id).then(() => setEditing(null)),

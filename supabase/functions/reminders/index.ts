@@ -98,6 +98,11 @@ Deno.serve(async (req) => {
     .or('category.eq.CHORE,notify.eq.true')
   if (tErr) return json({ error: tErr.message }, 500)
 
+  const { data: workouts, error: wErr } = await db.from('workouts').select('id,user_id,name,notify_minutes,notify_days')
+    .in('user_id', users).not('notify_minutes', 'is', null)
+  // The workouts column is optional (workouts.sql adds it): without it, only item reminders go out.
+  const workoutList = wErr ? [] : (workouts ?? []) as { id: string; user_id: string; name: string; notify_minutes: number; notify_days: number }[]
+
   const results: Record<string, number> = {}
   for (const sub of subs as Sub[]) {
     const now = localNow(sub.tz)
@@ -117,6 +122,17 @@ Deno.serve(async (req) => {
       const claim = await db.from('push_sent').insert({ endpoint: sub.endpoint, task_id: t.id, date: now.date })
       if (claim.error) continue // already sent (or claimed by another run)
       const r = await send(sub, payload(t, now.date))
+      results[r] = (results[r] ?? 0) + 1
+      if (r === 'expired') break
+    }
+
+    // Workout reminders: at their time, on their days.
+    for (const w of workoutList) {
+      if (w.user_id !== sub.user_id || !(w.notify_days & (1 << now.weekday))) continue
+      if (now.minutes < w.notify_minutes || now.minutes >= w.notify_minutes + LATE_WINDOW_MIN) continue
+      const claim = await db.from('push_sent').insert({ endpoint: sub.endpoint, task_id: w.id, date: now.date })
+      if (claim.error) continue
+      const r = await send(sub, { title: `🏋️ ${w.name}`, body: 'Time for your workout.', url: '/', tag: `${w.id}-${now.date}` })
       results[r] = (results[r] ?? 0) + 1
       if (r === 'expired') break
     }

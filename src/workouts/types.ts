@@ -29,6 +29,10 @@ export interface Workout {
   pinned: boolean
   sortOrder: number
   plan: WorkoutPlan
+  /** Reminder: minutes after midnight, or null for none. */
+  notifyMinutes: number | null
+  /** Reminder weekdays (days_mask bits, Monday = bit 0). */
+  notifyDays: number
 }
 
 export type IntervalKind = 'prep' | 'work' | 'rest' | 'longBreak'
