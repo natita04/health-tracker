@@ -212,6 +212,21 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
       </header>
       <div className="player-bar" aria-hidden="true"><span style={{ width: `${(elapsedTotal / Math.max(1, total)) * 100}%` }} /></div>
 
+      {spotify.connected && status !== 'done' && (
+        <div className="player-music" role="group" aria-label="Music">
+          <Icon name="music" size={20} />
+          <div className="grow">
+            <p className="player-next">{spotify.track?.name ?? 'Spotify'}</p>
+            <p className="player-kicker">{spotify.error ?? spotify.track?.artist ?? ''}</p>
+          </div>
+          <button className="round-btn" onClick={spotify.previous} aria-label="Previous song"><Icon name="skip-back" size={16} /></button>
+          <button className="round-btn" onClick={spotify.toggle} aria-label={spotify.isPlaying ? 'Pause music' : 'Play music'}>
+            <Icon name={spotify.isPlaying ? 'pause' : 'play'} size={16} />
+          </button>
+          <button className="round-btn" onClick={spotify.next} aria-label="Next song"><Icon name="skip-forward" size={16} /></button>
+        </div>
+      )}
+
       <main className="player-main" aria-live="polite">
         {status === 'done' ? (
           <>
@@ -224,7 +239,7 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
         ) : current && (
           <>
             <h2 className="player-title">{intervalLabel(current)}</h2>
-            {current.kind === 'work' && <p className="player-sub">Rep {current.rep} of {current.totalReps}</p>}
+            <p className="player-sub">{status === 'paused' ? 'Paused' : current.kind === 'work' ? `Rep ${current.rep} of ${current.totalReps}` : '\u00a0'}</p>
             <p className={`player-time ${status === 'running' && secondsLeft <= 3 ? 'pulse' : ''}`} role="timer">{formatTime(secondsLeft)}</p>
             <div className="player-card">
               {next ? (
@@ -236,28 +251,12 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
             </div>
             {canAddRound && (
               <button className="btn btn-white" onClick={() => { beeper.unlock(); setExtraRounds((n) => n + 1) }}>
-                <Icon name="plus" size={18} /> Add another round ({formatTime(roundExtraSeconds)})
+                <Icon name="plus" size={18} /> Add a round ({formatTime(roundExtraSeconds)}){extraRounds > 0 ? ` · ${extraRounds} added` : ''}
               </button>
             )}
-            {extraRounds > 0 && <p className="player-kicker">{extraRounds} extra {extraRounds === 1 ? 'round' : 'rounds'} added</p>}
-            {status === 'paused' && <p className="player-paused">Paused</p>}
           </>
         )}
       </main>
-
-      {spotify.connected && status !== 'done' && (
-        <div className="player-music">
-          <div className="grow">
-            <p className="player-next">{spotify.track?.name ?? 'Spotify'}</p>
-            <p className="player-kicker">{spotify.error ?? spotify.track?.artist ?? ''}</p>
-          </div>
-          <button className="round-btn" onClick={spotify.previous} aria-label="Previous song"><Icon name="skip-back" size={18} /></button>
-          <button className="round-btn" onClick={spotify.toggle} aria-label={spotify.isPlaying ? 'Pause music' : 'Play music'}>
-            <Icon name={spotify.isPlaying ? 'pause' : 'play'} size={18} />
-          </button>
-          <button className="round-btn" onClick={spotify.next} aria-label="Next song"><Icon name="skip-forward" size={18} /></button>
-        </div>
-      )}
 
       <footer className="player-foot">
         {status === 'done' ? (

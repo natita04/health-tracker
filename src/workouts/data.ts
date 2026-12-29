@@ -22,8 +22,8 @@ const ordered = (list: Workout[]) =>
   [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sortOrder - b.sortOrder)
 
 const SAMPLE: Workout[] = [
-  { id: 'demo-1', name: 'Full body', pinned: true, sortOrder: 0, plan: { ...newPlan(), main: { ...newPlan().main, reps: 8, exercises: ['Goblet squat', 'Deadlift', 'Reverse lunge', 'Overhead press'] } } },
-  { id: 'demo-2', name: 'Short workout', pinned: false, sortOrder: 1, plan: { ...newPlan(), main: { ...newPlan().main, reps: 6, longBreakEvery: 0, exercises: ['Push-up', 'Dead bug', 'Plank'] } } },
+  { id: 'demo-1', name: 'Full body', pinned: true, sortOrder: 0, notifyMinutes: null, notifyDays: 127, plan: { ...newPlan(), main: { ...newPlan().main, reps: 8, exercises: ['Goblet squat', 'Deadlift', 'Reverse lunge', 'Overhead press'] } } },
+  { id: 'demo-2', name: 'Short workout', pinned: false, sortOrder: 1, notifyMinutes: null, notifyDays: 127, plan: { ...newPlan(), main: { ...newPlan().main, reps: 6, longBreakEvery: 0, exercises: ['Push-up', 'Dead bug', 'Plank'] } } },
 ]
 
 /** Everything about your workouts: library, plans and history. Guests get an in-memory copy. */
@@ -77,6 +77,7 @@ export function useWorkouts(userId: string, guest: boolean) {
         }
         return {
           id: w.id as string, name: w.name as string, pinned: w.pinned as boolean, sortOrder: w.sort_order as number,
+          notifyMinutes: (w.notify_minutes as number | null) ?? null, notifyDays: (w.notify_days as number | null) ?? 127,
           plan: { prepSeconds: w.prep_seconds as number, warmup: section('warmup'), main: section('main'), cooldown: section('cooldown') },
         }
       }))
@@ -104,7 +105,7 @@ export function useWorkouts(userId: string, guest: boolean) {
     const ids = await ensureExercises(KINDS.flatMap((k) => clean[k].exercises))
     const a = await supabase.from('workouts').upsert({
       id: w.id, user_id: userId, name: w.name, pinned: w.pinned, sort_order: w.sortOrder,
-      prep_seconds: clean.prepSeconds, updated_at: new Date().toISOString(),
+      prep_seconds: clean.prepSeconds, notify_minutes: w.notifyMinutes, notify_days: w.notifyDays, updated_at: new Date().toISOString(),
     })
     if (a.error) throw a.error
     const b = await supabase.from('workout_sections').upsert(KINDS.map((k) => ({
@@ -126,11 +127,13 @@ export function useWorkouts(userId: string, guest: boolean) {
   }
 
   /** Creates or updates a workout. Returns its id, or null on failure. */
-  const save = async (w: Omit<Workout, 'id' | 'sortOrder' | 'pinned'> & Partial<Pick<Workout, 'id' | 'sortOrder' | 'pinned'>>) => {
+  const save = async (w: Omit<Workout, 'id' | 'sortOrder' | 'pinned' | 'notifyMinutes' | 'notifyDays'> & Partial<Pick<Workout, 'id' | 'sortOrder' | 'pinned' | 'notifyMinutes' | 'notifyDays'>>) => {
     const existing = items.find((x) => x.id === w.id)
     const full: Workout = {
       id: w.id ?? (guest ? `demo-${uuid()}` : uuid()), name: w.name.trim() || 'Workout', plan: w.plan,
       pinned: w.pinned ?? existing?.pinned ?? false,
+      notifyMinutes: w.notifyMinutes !== undefined ? w.notifyMinutes : existing?.notifyMinutes ?? null,
+      notifyDays: w.notifyDays ?? existing?.notifyDays ?? 127,
       sortOrder: w.sortOrder ?? existing?.sortOrder ?? (items.reduce((m, x) => Math.max(m, x.sortOrder), -1) + 1),
     }
     if (guest) {
@@ -180,7 +183,7 @@ export function useWorkouts(userId: string, guest: boolean) {
   const duplicate = async (id: string) => {
     const w = items.find((x) => x.id === id)
     if (!w) return null
-    return save({ name: `${w.name} copy`, plan: clonePlan(w.plan) })
+    return save({ name: `${w.name} copy`, plan: clonePlan(w.plan), notifyMinutes: null })
   }
 
   const logSession = async (w: Workout, seconds: number) => {
@@ -191,7 +194,7 @@ export function useWorkouts(userId: string, guest: boolean) {
 
   return {
     items: ordered(items), library: [...new Set([...library, ...items.flatMap((w) => KINDS.flatMap((k) => w.plan[k].exercises))])].sort((a, b) => a.localeCompare(b)),
-    loading, ready, error, clearError: () => setError(null),
+    userId, loading, ready, error, clearError: () => setError(null),
     save, remove, togglePin, move, duplicate, logSession,
   }
 }

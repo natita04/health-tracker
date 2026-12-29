@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { formatTime as clock, parseTime } from '../dates'
 import { Icon } from '../icons'
+import { enablePush, readPush } from '../push'
+import { LETTER, WEEK } from '../screens/Plan'
 import { clonePlan, newPlan } from './data'
 import { formatTime, sectionIntervals, SECTION_LABELS } from './timeline'
 import type { MainSectionConfig, SectionConfig, SectionKey, Workout, WorkoutPlan } from './types'
@@ -84,11 +87,13 @@ function Section({ kind, cfg, onChange, library, prep }: {
 const SECTIONS: SectionKey[] = ['warmup', 'main', 'cooldown']
 
 /** Create or edit a workout. */
-export default function WorkoutEditor({ workout, library, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete }: {
+export default function WorkoutEditor({ workout, library, userId, guest, onClose, onSave, onStart, onPin, onMove, onDuplicate, onDelete }: {
   workout: Workout | null
   library: string[]
+  userId: string
+  guest: boolean
   onClose: () => void
-  onSave: (name: string, plan: WorkoutPlan) => Promise<string | null>
+  onSave: (name: string, plan: WorkoutPlan, notify: { notifyMinutes: number | null; notifyDays: number }) => Promise<string | null>
   onStart: (name: string, plan: WorkoutPlan) => void
   onPin?: () => void
   onMove?: (dir: -1 | 1) => void
@@ -98,12 +103,28 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
   const [name, setName] = useState(workout?.name ?? '')
   const [plan, setPlan] = useState<WorkoutPlan>(() => (workout ? clonePlan(workout.plan) : newPlan()))
   const [saving, setSaving] = useState(false)
+  const [remind, setRemind] = useState(workout?.notifyMinutes != null)
+  const [time, setTime] = useState(clock(workout?.notifyMinutes ?? 8 * 60))
+  const [days, setDays] = useState(workout?.notifyDays ?? 127)
+  const [remindMsg, setRemindMsg] = useState<string | null>(null)
+  const timeOk = parseTime(time) != null
+  const toggleRemind = async (on: boolean) => {
+    setRemindMsg(null)
+    if (!on) return setRemind(false)
+    if (guest) { setRemindMsg('Reminders are off in the guest preview.'); return }
+    try {
+      // Turning it on asks this device for permission the first time.
+      const status = (await readPush()) === 'on' ? 'on' : await enablePush(userId)
+      if (status === 'on') setRemind(true)
+      else setRemindMsg(status === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser settings.' : status === 'unsupported' ? 'This browser can’t show notifications. On iPhone, add the app to your home screen first.' : 'Notifications weren’t turned on.')
+    } catch (e) { setRemindMsg(`Something went wrong: ${(e as Error).message}`) }
+  }
   const [sure, setSure] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const setSec = (k: SectionKey) => (c: SectionConfig | MainSectionConfig) => setPlan({ ...plan, [k]: c })
   const [tab, setTab] = useState<SectionKey>('main')
   const secTotal = (k: SectionKey) => sectionIntervals(k, plan[k]).reduce((sum, i) => sum + i.seconds, 0)
-  const valid = name.trim() !== ''
+  const valid = name.trim() !== '' && (!remind || (timeOk && days !== 0))
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -149,12 +170,30 @@ export default function WorkoutEditor({ workout, library, onClose, onSave, onSta
           </div>
           <Section key={tab} kind={tab} cfg={plan[tab]} onChange={setSec(tab)} library={library}
             prep={tab === 'warmup' ? { value: plan.prepSeconds, onChange: (prepSeconds) => setPlan({ ...plan, prepSeconds }) } : undefined} />
+          <section className="wk-sec">
+            <label className="check-line">
+              <input type="checkbox" checked={remind} onChange={(e) => void toggleRemind(e.target.checked)} />
+              <span className="check-text"><Icon name="bell" size={16} />Remind me with a notification</span>
+            </label>
+            {remind && (
+              <>
+                <label>At<input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeOk ? '' : 'invalid'} /></label>
+                <div className="chips day-chips">
+                  {WEEK.map(([n, b]) => (
+                    <button type="button" key={n} aria-label={n} aria-pressed={(days & (1 << b)) !== 0}
+                      className={days & (1 << b) ? 'chip on' : 'chip'} onClick={() => setDays(days ^ (1 << b))}>{LETTER[n]}</button>
+                  ))}
+                </div>
+              </>
+            )}
+            {remindMsg && <p className="label" role="status">{remindMsg}</p>}
+          </section>
         </div>
         <div className="sheet-footer wk-footer">
           <button className="btn btn-muted" disabled={!valid} onClick={() => onStart(name, plan)}><Icon name="play" size={18} />Start now</button>
           <button className="btn btn-ink" disabled={!valid || saving} onClick={async () => {
             setSaving(true)
-            const id = await onSave(name, plan)
+            const id = await onSave(name, plan, { notifyMinutes: remind ? parseTime(time) : null, notifyDays: days })
             setSaving(false)
             if (id) onClose()
           }}>{saving ? 'Saving…' : 'Save'}</button>

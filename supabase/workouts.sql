@@ -74,3 +74,7 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Optional reminder notification per workout (time of day + weekdays, Monday = bit 0).
+alter table public.workouts add column if not exists notify_minutes int check (notify_minutes between 0 and 1439);
+alter table public.workouts add column if not exists notify_days int not null default 127;
