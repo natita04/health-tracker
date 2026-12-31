@@ -74,6 +74,15 @@ function withExtraRounds(plan: WorkoutPlan, roundSize: number, rounds: number): 
   return { ...plan, main: { ...plan.main, reps: plan.main.reps + rounds * roundSize } }
 }
 
+/** Where a work interval sits within its round: "Rep 1 of 8, Round 1 of 2". */
+function repLabel(i: Interval, plan: WorkoutPlan): string {
+  const cfg = i.section ? plan[i.section] : undefined
+  const size = cfg ? cfg.exercises.length || (i.section === 'main' ? plan.main.longBreakEvery : 0) : 0
+  if (size < 1 || size >= i.totalReps) return `Rep ${i.rep} of ${i.totalReps}`
+  const rounds = Math.ceil(i.totalReps / size)
+  return `Rep ${((i.rep - 1) % size) + 1} of ${Math.min(size, i.totalReps)}, Round ${Math.floor((i.rep - 1) / size) + 1} of ${rounds}`
+}
+
 export default function Player({ name, plan: basePlan, spotify, onExit, onDone }: {
   name: string
   plan: WorkoutPlan
@@ -196,12 +205,14 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
   const next = timeline[index + 1]
   const secondsLeft = Math.ceil(remainingMs / 1000)
   const elapsedTotal = status === 'done' ? total : offsets[index] + (timeline[index]?.seconds ?? 0) - remainingMs / 1000
-  const workIntervals = timeline.filter((i) => i.kind === 'work').length
+  const rounds = roundSize > 0 ? Math.max(1, Math.ceil(plan.main.reps / roundSize)) : 1
+  // Warm-up shows what's coming only in its last 10 seconds; get ready and exercises never do.
+  const showNext = !!current && !!next && (
+    current.kind === 'rest' || current.kind === 'longBreak'
+      ? current.section !== 'warmup' || next.section === 'main'
+      : current.section === 'warmup' && next.section === 'main'
+  ) && (current.section !== 'warmup' || secondsLeft <= HEADS_UP_SECONDS)
   const canAddRound = status !== 'done' && basePlan.main.reps >= 1 && roundSize > 0 && current?.section !== 'cooldown'
-  const roundExtraSeconds = useMemo(
-    () => totalSeconds(buildTimeline(withExtraRounds(basePlan, roundSize, extraRounds + 1))) - total,
-    [basePlan, roundSize, extraRounds, total],
-  )
 
   return (
     <div className={`player ${tone(current, status)}`} role="dialog" aria-modal="true" aria-label={`${name} workout`}>
@@ -233,27 +244,29 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
             <h2 className="player-title">Workout complete</h2>
             <dl className="player-stats">
               <div><dt>Total time</dt><dd>{formatTime(total)}</dd></div>
-              <div><dt>Intervals</dt><dd>{workIntervals}</dd></div>
+              <div><dt>Rounds</dt><dd>{rounds}</dd></div>
             </dl>
           </>
         ) : current && (
           <>
             <h2 className="player-title">{intervalLabel(current)}</h2>
-            <p className="player-sub">{status === 'paused' ? 'Paused' : current.kind === 'work' ? `Rep ${current.rep} of ${current.totalReps}` : '\u00a0'}</p>
+            <p className="player-sub">{status === 'paused' ? 'Paused' : current.kind === 'work' ? repLabel(current, plan) : '\u00a0'}</p>
             <p className={`player-time ${status === 'running' && secondsLeft <= 3 ? 'pulse' : ''}`} role="timer">{formatTime(secondsLeft)}</p>
-            <div className="player-card">
-              {next ? (
+            <div className="player-extra">
+              {showNext && next && (
                 <>
-                  <div className="grow"><p className="player-kicker">Up next</p><p className="player-next">{intervalLabel(next)}</p></div>
-                  <span className="player-next-time">{formatTime(next.seconds)}</span>
+                  <div className="player-card">
+                    <div className="grow"><p className="player-kicker">Up next</p><p className="player-next">{intervalLabel(next)}</p></div>
+                    <span className="player-next-time">{formatTime(next.seconds)}</span>
+                  </div>
+                  {canAddRound && (
+                    <button className="btn btn-outline" onClick={() => { beeper.unlock(); setExtraRounds((n) => n + 1) }}>
+                      Add round
+                    </button>
+                  )}
                 </>
-              ) : <p className="player-next center">Last one, finish strong!</p>}
+              )}
             </div>
-            {canAddRound && (
-              <button className="btn btn-white" onClick={() => { beeper.unlock(); setExtraRounds((n) => n + 1) }}>
-                <Icon name="plus" size={18} /> Add a round ({formatTime(roundExtraSeconds)}){extraRounds > 0 ? ` · ${extraRounds} added` : ''}
-              </button>
-            )}
           </>
         )}
       </main>
