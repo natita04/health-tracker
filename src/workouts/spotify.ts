@@ -48,13 +48,16 @@ const base64Url = (bytes: ArrayBuffer | Uint8Array) =>
 
 const randomString = (length: number) => base64Url(crypto.getRandomValues(new Uint8Array(length)))
 
+/** Spotify answered and said no (as opposed to the network failing). */
+class TokenRejected extends Error {}
+
 async function requestTokens(params: Record<string, string>, fallbackRefresh?: string): Promise<Tokens> {
   const res = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: CLIENT_ID, ...params }),
   })
-  if (!res.ok) throw new Error('Spotify sign-in failed')
+  if (!res.ok) throw new TokenRejected()
   const data = await res.json()
   return {
     access: data.access_token,
@@ -71,8 +74,9 @@ async function getAccessToken(): Promise<string | null> {
     const fresh = await requestTokens({ grant_type: 'refresh_token', refresh_token: tokens.refresh }, tokens.refresh)
     writeTokens(fresh)
     return fresh.access
-  } catch {
-    writeTokens(null)
+  } catch (e) {
+    // Only forget the connection when Spotify rejects it; a dropped signal mid-workout shouldn't sign you out.
+    if (e instanceof TokenRejected) writeTokens(null)
     return null
   }
 }
@@ -148,7 +152,7 @@ export function useSpotify(poll: boolean) {
   const refresh = useCallback(async () => {
     try {
       const res = await api('')
-      if (!res) return setConnected(false)
+      if (!res) return setConnected(readTokens() !== null)
       if (res.status === 204) {
         setTrack(null)
         setIsPlaying(false)
