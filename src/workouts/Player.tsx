@@ -80,7 +80,7 @@ function repLabel(i: Interval, plan: WorkoutPlan): string {
   const size = cfg ? cfg.exercises.length || (i.section === 'main' ? plan.main.longBreakEvery : 0) : 0
   if (size < 1 || size >= i.totalReps) return `Rep ${i.rep} of ${i.totalReps}`
   const rounds = Math.ceil(i.totalReps / size)
-  return `Rep ${((i.rep - 1) % size) + 1} of ${Math.min(size, i.totalReps)}, Round ${Math.floor((i.rep - 1) / size) + 1} of ${rounds}`
+  return `Rep ${((i.rep - 1) % size) + 1} of ${Math.min(size, i.totalReps)} - Round ${Math.floor((i.rep - 1) / size) + 1} of ${rounds}`
 }
 
 export default function Player({ name, plan: basePlan, spotify, onExit, onDone }: {
@@ -223,6 +223,12 @@ export default function Player({ name, plan: basePlan, spotify, onExit, onDone }
       </header>
       <div className="player-bar" aria-hidden="true"><span style={{ width: `${(elapsedTotal / Math.max(1, total)) * 100}%` }} /></div>
 
+      {!spotify.connected && status !== 'done' && (
+        <div className="player-music" role="group" aria-label="Music">
+          <Icon name="music" size={20} />
+          <p className="player-kicker grow">Connect Spotify in Settings to control music here</p>
+        </div>
+      )}
       {spotify.connected && status !== 'done' && (
         <div className="player-music" role="group" aria-label="Music">
           <Icon name="music" size={20} />
